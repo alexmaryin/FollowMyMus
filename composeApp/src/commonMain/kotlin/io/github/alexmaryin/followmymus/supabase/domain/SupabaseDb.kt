@@ -9,6 +9,7 @@ interface SupabaseDb {
     suspend fun removeRemoteFavoriteArtist(artistId: String): Result<Unit>
     suspend fun bulkRemoveFavoriteArtists(artistIds: List<String>): Result<Unit>
     suspend fun bulkAddFavoriteArtists(artistList: List<ArtistRemoteEntity>): Result<Unit>
+    suspend fun deleteAccountRemote(): Result<Unit>
 
     companion object {
         const val SUPABASE_NAME = "favorite_artists"

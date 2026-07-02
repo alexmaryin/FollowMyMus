@@ -81,6 +81,17 @@ class PreferenceSource(private val prefs: Prefs) {
             }
         }
     }
+
+    suspend fun wipeAll() {
+        withContext(Dispatchers.IO) {
+            try {
+                prefs.edit { it.clear() }
+            } catch (e: Exception) {
+                println("FAILED TO SAVE PREFERENCES ON THE DISK!")
+                e.printStackTrace()
+            }
+        }
+    }
 }
 
 @Composable

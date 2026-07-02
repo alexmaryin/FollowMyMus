@@ -28,7 +28,7 @@ fun ErrorPlaceholder(
             )
             Spacer(Modifier.height(12.dp))
             Icon(
-                painter = painterResource(Res.drawable.error_icon),
+                painter = painterResource(Res.drawable.remove_account),
                 contentDescription = null,
                 modifier = Modifier.size(128.dp),
                 tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)

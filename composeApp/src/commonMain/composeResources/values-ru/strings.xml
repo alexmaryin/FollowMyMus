@@ -124,4 +124,16 @@
     <string name="favorites_import_error_empty_artist_entry">Не удалось импортировать: пустая запись исполнителя на позиции %1$d</string>
     <string name="favorites_import_error_network">Не удалось импортировать: нет подключения к сети, попробуйте снова</string>
     <string name="favorites_import_error_unknown">Не удалось импортировать: непредвиденная ошибка</string>
+    <!--    Account deletion-->
+    <string name="account_danger_zone_title">Опасная зона</string>
+    <string name="account_delete_account">Удалить аккаунт</string>
+    <string name="delete_account_dialog_title">Удаление аккаунта</string>
+    <string name="delete_account_dialog_warning">Это действие необратимо. Аккаунт и все связанные данные будут безвозвратно удалены.</string>
+    <string name="delete_account_dialog_instruction">Для подтверждения введите ваш никнейм ниже:</string>
+    <string name="delete_account_dialog_input_label">Никнейм</string>
+    <string name="delete_account_dialog_confirm">Удалить</string>
+    <string name="delete_account_export_favorites">Экспорт избранного</string>
+    <string name="delete_account_error_session_expired">Сессия истекла. Пожалуйста, войдите снова.</string>
+    <string name="delete_account_error_remote">Ошибка удаления аккаунта: %1$s</string>
+    <string name="delete_account_error_local_clear">Не удалось очистить локальные данные: %1$s</string>
 </resources>

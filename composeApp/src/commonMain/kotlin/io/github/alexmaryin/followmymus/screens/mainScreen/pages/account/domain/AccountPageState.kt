@@ -19,4 +19,8 @@ data class AccountPageState(
     val isDynamicModalOpened: Boolean = false,
     val isLogoutDialogOpened: Boolean = false,
     val sessionLogout: Boolean = false,
+    val isDeleteAccountDialogOpened: Boolean = false,
+    val deleteAccountInput: String = "",
+    val isDeletingAccount: Boolean = false,
+    val isExportingFavorites: Boolean = false,
 )

@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import followmymus.composeapp.generated.resources.*
 import io.github.alexmaryin.followmymus.BuildKonfig
+import io.github.alexmaryin.followmymus.core.Result
 import io.github.alexmaryin.followmymus.core.changeLanguage
 import io.github.alexmaryin.followmymus.core.ui.isAndroid
 import io.github.alexmaryin.followmymus.core.ui.isIOS
@@ -30,8 +31,19 @@ import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.ui.comp
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.ui.components.PreferencesGroup
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.ui.components.QRGeneratedBlock
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.ui.components.UserListItem
+import io.github.alexmaryin.followmymus.core.system.FileHandler
+import io.github.alexmaryin.followmymus.musicBrainz.domain.FavoritesImportExportRepository
+import io.github.alexmaryin.followmymus.screens.mainScreen.domain.SnackbarMsg
+import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.ui.components.DangerZoneGroup
+import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.ui.components.DeleteAccountDialog
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @Composable
 fun PreferencesUi(
@@ -43,6 +55,21 @@ fun PreferencesUi(
     val language by preferences.getLanguage().collectAsStateWithLifecycle(Language.SYSTEM)
     val dynamicMode by preferences.getAndroidDynamicMode().collectAsStateWithLifecycle(DynamicMode.ON)
     val scope = rememberCoroutineScope()
+    val favoritesImportExportRepository = koinInject<FavoritesImportExportRepository>()
+    var dangerZoneExpanded by remember { mutableStateOf(false) }
+
+    if (state.isDeleteAccountDialogOpened) DeleteAccountDialog(
+        nickname = state.nickname,
+        input = state.deleteAccountInput,
+        isDeleting = state.isDeletingAccount,
+        isExporting = state.isExportingFavorites,
+        onInputChange = { component(AccountAction.DeleteAccountInputChanged(it)) },
+        onExportFavorites = {
+            scope.launch { exportFavoritesFromAccount(component, favoritesImportExportRepository) }
+        },
+        onConfirm = { component(AccountAction.ConfirmDeleteAccount) },
+        onDismiss = { component(AccountAction.DeleteAccountClick) },
+    )
 
     if (state.isLogoutDialogOpened) ConfirmationDialog(
         title = stringResource(Res.string.logout_dialog_title),
@@ -168,5 +195,58 @@ fun PreferencesUi(
                 onClick = {}
             )
         )
+
+        DangerZoneGroup(
+            isExpanded = dangerZoneExpanded,
+            onHeaderClick = { dangerZoneExpanded = !dangerZoneExpanded },
+            onDeleteClick = { component(AccountAction.DeleteAccountClick) },
+        )
     }
+}
+
+private suspend fun exportFavoritesFromAccount(
+    component: AccountHostComponent,
+    favoritesImportExportRepository: FavoritesImportExportRepository,
+) {
+    component(AccountAction.ExportFavoritesRequested(true))
+    try {
+        when (val result = favoritesImportExportRepository.serializeExport()) {
+            is Result.Success -> {
+                val payload = result.value
+                val suggestedName = "favorites-${today()}.json"
+                val path = FileHandler().saveFile(suggestedName, "application/json", payload.bytes)
+                if (path != null) {
+                    component.events.send(
+                        SnackbarMsg(
+                            key = "favorites.export.success",
+                            message = getString(Res.string.favorites_export_success, payload.count)
+                        )
+                    )
+                }
+            }
+            is Result.Error -> {
+                component.events.send(
+                    SnackbarMsg(
+                        key = "favorites.export.error",
+                        message = getString(Res.string.favorites_export_error_data_read)
+                    )
+                )
+            }
+        }
+    } catch (_: Throwable) {
+        component.events.send(
+            SnackbarMsg(
+                key = "favorites.export.error",
+                message = getString(Res.string.favorites_import_error_unknown)
+            )
+        )
+    } finally {
+        component(AccountAction.ExportFavoritesRequested(false))
+    }
+}
+
+private fun today(): String {
+    val now = Clock.System.now()
+    val localDt = now.toLocalDateTime(TimeZone.currentSystemDefault())
+    return "${localDt.year}-${localDt.month.number.toString().padStart(2, '0')}-${localDt.day.toString().padStart(2, '0')}"
 }

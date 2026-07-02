@@ -111,6 +111,7 @@ kotlin {
             implementation(libs.supabase.auth)
             implementation(libs.supabase.realtime)
             implementation(libs.supabase.postgrest)
+            implementation(libs.supabase.functions)
             // QR Kit
             implementation(libs.qrcode)
             // Decompose
@@ -142,6 +143,7 @@ kotlin {
             implementation(libs.mockk.agent)
             implementation(libs.koin.test)
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
         }
     }
 
@@ -172,16 +174,19 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "io.github.alexmaryin.followmymus.MainKt"
-
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "io.github.alexmaryin.followmymus"
+            modules("java.instrument", "java.management", "java.prefs", "jdk.unsupported")
+            packageName = "FollowMyMus"
             packageVersion = libs.versions.packageVersion.get()
+            description = "FollowMyMus Desktop Application"
+            vendor = "Alex Maryin"
             macOS {
-                iconFile.set(project.file("composeResources/drawable/icon.icns"))
+                iconFile.set(project.file("src/commonMain/composeResources/drawable/icon.icns"))
+                bundleID = "io.github.alexmaryin.followmymus"
             }
             linux {
-                iconFile.set(project.file("composeResources/drawable/icon.png"))
+                iconFile.set(project.file("src/commonMain/composeResources/drawable/icon.png"))
             }
         }
     }

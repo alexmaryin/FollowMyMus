@@ -9,10 +9,11 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 fun Instant.toDateCategory(
-    timeZone: TimeZone = TimeZone.currentSystemDefault()
+    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    now: Instant = Clock.System.now(),
 ): DateCategory {
     val date = toLocalDateTime(timeZone).date
-    val today = Clock.System.now().toLocalDateTime(timeZone).date
+    val today = now.toLocalDateTime(timeZone).date
 
     return when {
         date == today -> DateCategory.Recent(RecentDate.TODAY)

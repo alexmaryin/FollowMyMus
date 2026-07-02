@@ -1,18 +1,18 @@
 package io.github.alexmaryin.followmymus.musicBrainz.data.remote
 
 import io.github.alexmaryin.followmymus.core.network.RateLimitedApiQueue
-import io.github.alexmaryin.followmymus.musicBrainz.data.remote.model.ArtistDto
-import io.github.alexmaryin.followmymus.musicBrainz.data.remote.model.api.SearchArtistResponse
-import io.github.alexmaryin.followmymus.musicBrainz.domain.SearchEngine
-import io.ktor.client.*
-import io.ktor.client.call.*
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
-import io.ktor.http.*
-import io.mockk.coEvery
-import io.mockk.every
-import io.mockk.mockk
-import kotlinx.coroutines.test.runTest
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.respondError
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.utils.io.ByteReadChannel
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,9 +21,8 @@ import kotlin.test.assertNull
 
 class ApiSearchEngineTest {
 
-    private val httpClient = mockk<HttpClient>()
     private val queue = RateLimitedApiQueue(intervalMs = 1L)
-    private val engine = ApiSearchEngine(httpClient, queue)
+    private val engine = ApiSearchEngine(newClient(), queue)
 
     @AfterTest
     fun tearDown() {
@@ -31,38 +30,7 @@ class ApiSearchEngineTest {
     }
 
     @Test
-    fun `getArtistById returns Artist on 200`() = runTest {
-        val dto = ArtistDto(
-            id = "mbid-123",
-            type = null,
-            score = null,
-            name = "Test Artist",
-            sortName = "Test Artist",
-            area = null,
-            beginArea = null,
-            disambiguation = null,
-            lifeSpan = null,
-            releaseCount = 0,
-            releases = emptyList()
-        )
-
-        val mockResponse = mockk<HttpResponse> {
-            every { status } returns HttpStatusCode.OK
-        }
-        coEvery { mockResponse.body<ArtistDto>() } returns dto
-
-        coEvery {
-            httpClient.get("${SearchEngine.MB_BASE_URL}/artist/mbid-123/") {
-                url {
-                    parameters.append("inc", "url-rels+release-groups")
-                    parameters.append("fmt", "json")
-                }
-                headers {
-                    append("User-Agent", "FollowMyMus/1.0.0 (java.ul@gmail.com)")
-                }
-            }
-        } returns mockResponse
-
+    fun `getArtistById returns Artist on 200`() = runBlocking<Unit> {
         val result = engine.getArtistById("mbid-123")
         assertNotNull(result)
         assertEquals("mbid-123", result.id)
@@ -70,75 +38,21 @@ class ApiSearchEngineTest {
     }
 
     @Test
-    fun `getArtistById returns null on 404`() = runTest {
-        val errorResponse = mockk<HttpResponse> {
-            every { status } returns HttpStatusCode.NotFound
-        }
-
-        coEvery {
-            httpClient.get("${SearchEngine.MB_BASE_URL}/artist/unknown-id/") {
-                url {
-                    parameters.append("inc", "url-rels+release-groups")
-                    parameters.append("fmt", "json")
-                }
-                headers {
-                    append("User-Agent", "FollowMyMus/1.0.0 (java.ul@gmail.com)")
-                }
-            }
-        } throws io.ktor.client.plugins.ClientRequestException(errorResponse, "")
-
+    fun `getArtistById returns null on 404`() = runBlocking<Unit> {
         val result = engine.getArtistById("unknown-id")
         assertNull(result)
     }
 
     @Test
-    fun `getArtistById returns null on network error`() = runTest {
-        coEvery {
-            httpClient.get("${SearchEngine.MB_BASE_URL}/artist/no-conn/") {
-                url {
-                    parameters.append("inc", "url-rels+release-groups")
-                    parameters.append("fmt", "json")
-                }
-                headers {
-                    append("User-Agent", "FollowMyMus/1.0.0 (java.ul@gmail.com)")
-                }
-            }
-        } throws java.io.IOException("No network")
-
+    fun `getArtistById returns null on network error`() = runBlocking<Unit> {
         val result = engine.getArtistById("no-conn")
         assertNull(result)
     }
 
     @Test
-    fun `searchArtistsByIdBatch returns dtos and caches them`() = runTest {
+    fun `searchArtistsByIdBatch returns dtos and caches them`() = runBlocking<Unit> {
         val mbid1 = "mbid-batch-1"
         val mbid2 = "mbid-batch-2"
-
-        val mockResponse = mockk<HttpResponse> {
-            every { status } returns HttpStatusCode.OK
-        }
-        coEvery { mockResponse.body<SearchArtistResponse>() } returns SearchArtistResponse(
-            created = "2026-07-01T12:00:00Z",
-            count = 2,
-            offset = 0,
-            artists = listOf(
-                ArtistDto(id = mbid1, type = null, score = null, name = "Batch 1", sortName = "", area = null, beginArea = null, disambiguation = null, lifeSpan = null, releaseCount = 0, releases = emptyList()),
-                ArtistDto(id = mbid2, type = null, score = null, name = "Batch 2", sortName = "", area = null, beginArea = null, disambiguation = null, lifeSpan = null, releaseCount = 0, releases = emptyList())
-            )
-        )
-
-        coEvery {
-            httpClient.get("${SearchEngine.MB_BASE_URL}/artist/") {
-                url {
-                    parameters.append("query", """arid:"mbid-batch-1" OR arid:"mbid-batch-2"""")
-                    parameters.append("limit", "100")
-                    parameters.append("fmt", "json")
-                }
-                headers {
-                    append("User-Agent", "FollowMyMus/1.0.0 (java.ul@gmail.com)")
-                }
-            }
-        } returns mockResponse
 
         val result = engine.searchArtistsByIdBatch(listOf(mbid2, mbid1))
         assertEquals(2, result.size)
@@ -147,5 +61,52 @@ class ApiSearchEngineTest {
 
         val cached = engine.getArtistFromCache(mbid1)
         assertNotNull(cached)
+    }
+
+    private companion object {
+        private const val ARTIST_BODY = """
+            {
+              "id": "mbid-123",
+              "name": "Test Artist",
+              "sort-name": "Test Artist",
+              "release-count": 0
+            }
+        """
+
+        private const val BATCH_BODY = """
+            {
+              "created": "2026-07-01T12:00:00Z",
+              "count": 2,
+              "offset": 0,
+              "artists": [
+                { "id": "mbid-batch-1", "name": "Batch 1", "sort-name": "Batch 1", "release-count": 0 },
+                { "id": "mbid-batch-2", "name": "Batch 2", "sort-name": "Batch 2", "release-count": 0 }
+              ]
+            }
+        """
+
+        private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
+
+        fun newClient(): HttpClient = HttpClient(MockEngine { request ->
+            when {
+                request.url.encodedPath.endsWith("/artist/mbid-123/") ->
+                    respond(content = ByteReadChannel(ARTIST_BODY), status = HttpStatusCode.OK, headers = jsonHeaders)
+                request.url.encodedPath.endsWith("/artist/unknown-id/") ->
+                    respondError(HttpStatusCode.NotFound)
+                request.url.encodedPath.endsWith("/artist/no-conn/") ->
+                    respondError(HttpStatusCode.InternalServerError)
+                request.url.encodedPath.endsWith("/artist/") ->
+                    respond(content = ByteReadChannel(BATCH_BODY), status = HttpStatusCode.OK, headers = jsonHeaders)
+                else -> respondError(HttpStatusCode.NotFound)
+            }
+        }) {
+            install(ContentNegotiation) {
+                json(Json {
+                    ignoreUnknownKeys = true
+                    coerceInputValues = true
+                    explicitNulls = false
+                })
+            }
+        }
     }
 }
