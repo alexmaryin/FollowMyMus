@@ -61,9 +61,9 @@ actual class FileHandler actual constructor() : KoinComponent {
                     activity.contentResolver.openOutputStream(uri)?.use { output ->
                         output.write(data)
                     }
-                    cont.resume(uri.toString(), onCancellation = null)
+                    cont.resume(uri.toString()) { _, _, _ -> }
                 } else {
-                    cont.resume(null, onCancellation = null)
+                    cont.resume(null) { _, _, _ -> }
                 }
             }
             activity.runOnUiThread { launcher.launch(suggestedName) }
@@ -81,9 +81,9 @@ actual class FileHandler actual constructor() : KoinComponent {
                     val bytes = activity.contentResolver.openInputStream(uri)?.use { stream ->
                         stream.readBytes()
                     }
-                    cont.resume(bytes?.let { Pair(uri.toString(), it) }, onCancellation = null)
+                    cont.resume(bytes?.let { Pair(uri.toString(), it) }) { _, _, _ -> }
                 } else {
-                    cont.resume(null, onCancellation = null)
+                    cont.resume(null) { _, _, _ -> }
                 }
             }
             activity.runOnUiThread { launcher.launch(arrayOf(mimeType)) }

@@ -35,7 +35,17 @@
 ## Screenshots
 
 <p align="center">
-  <em>Screenshots coming soon</em>
+  <img src="docs/screenshots/Screenshot_20260702_223855.png" alt="Screenshot" width="200"/>
+  <img src="docs/screenshots/Screenshot_20260702_223945.png" alt="Screenshot" width="200"/>
+  <img src="docs/screenshots/Screenshot_20260702_223957.png" alt="Screenshot" width="200"/>
+  <img src="docs/screenshots/Screenshot_20260702_224052.png" alt="Screenshot" width="200"/>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/Screenshot_20260702_224211.png" alt="Screenshot" width="200"/>
+  <img src="docs/screenshots/Screenshot_20260702_224257.png" alt="Screenshot" width="200"/>
+  <img src="docs/screenshots/Screenshot_20260702_224333.png" alt="Screenshot" width="200"/>
+  <img src="docs/screenshots/Screenshot_20260527_135851.png" alt="Screenshot" width="200"/>
 </p>
 
 ---
