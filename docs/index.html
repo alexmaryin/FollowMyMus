@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>FollowMyMus — A record-keeper for the open music web</title>
+<meta name="description" content="FollowMyMus is a cross-platform music artist tracker. Search MusicBrainz, follow artists, browse discographies, and discover new releases — on Android, iOS, and desktop, from a single Kotlin Multiplatform codebase." />
+<meta name="theme-color" content="#0B0A08" />
+<meta property="og:title" content="FollowMyMus" />
+<meta property="og:description" content="A cross-platform music artist tracker for the open music web. Android, iOS, desktop. From a single Kotlin Multiplatform codebase." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="img/icon-512.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<a class="skip" href="#hero">Skip to content</a>
+
+<header class="topbar" role="banner">
+  <a class="wordmark" href="#hero" aria-label="FollowMyMus — home">
+    <span class="wordmark__dot" aria-hidden="true"></span>
+    <span class="wordmark__text">FollowMyMus</span>
+  </a>
+  <nav class="topbar__nav" aria-label="Primary">
+    <a href="#catalogue">Features</a>
+    <a href="#inside">Inside</a>
+    <a href="#how">How it works</a>
+    <a href="#stack">Stack</a>
+    <a href="#build">Build</a>
+  </nav>
+  <a class="topbar__cta" href="https://github.com/alexmaryin/FollowMyMus">
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.22.48-2.69-1.07-2.69-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.94.29.25.54.74.54 1.49v2.21c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+    <span>GitHub</span>
+  </a>
+</header>
+
+<main id="hero" class="hero">
+
+  <div class="hero__copy">
+    <p class="eyebrow">
+      <span class="eyebrow__dot" aria-hidden="true"></span>
+      <span>Kotlin Multiplatform · v1.0.0</span>
+    </p>
+    <h1 class="display">
+      Follow your music,<br />
+      <span class="display__accent">not the feed.</span>
+    </h1>
+    <p class="lede">
+      FollowMyMus is a record-keeper for the open music web. Search
+      <a class="link" href="https://musicbrainz.org/" rel="noopener">MusicBrainz</a>, follow the artists you actually listen to,
+      and get a quiet feed of new releases — synced across Android, iOS, and
+      desktop from a single shared codebase.
+    </p>
+    <div class="hero__cta">
+      <a class="btn btn--solid" href="https://github.com/alexmaryin/FollowMyMus">
+        <span>View on GitHub</span>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a class="btn btn--ghost" href="#build">Build it locally</a>
+    </div>
+    <dl class="meta">
+      <div><dt>Platforms</dt><dd>Android · iOS · Desktop</dd></div>
+      <div><dt>Backend</dt><dd>Supabase + MusicBrainz</dd></div>
+      <div><dt>License</dt><dd>GPL-3.0</dd></div>
+    </dl>
+  </div>
+
+  <div class="hero__record" aria-hidden="true">
+    <div class="record">
+      <div class="record__disc">
+        <div class="record__grooves"></div>
+        <div class="record__label">
+          <span class="record__label-side">SIDE A</span>
+          <span class="record__label-title">FMM</span>
+          <span class="record__label-meta">33⅓ RPM · STEREO</span>
+        </div>
+        <div class="record__spindle"></div>
+      </div>
+    </div>
+    <div class="hero__sleeve" aria-hidden="true">
+      <div class="hero__sleeve-row"><span>CAT.No</span><span>FMM-001</span></div>
+      <div class="hero__sleeve-row"><span>ARTIST</span><span>You</span></div>
+      <div class="hero__sleeve-row"><span>FORMAT</span><span>KMP / Compose</span></div>
+      <div class="hero__sleeve-row"><span>PRESSED</span><span>2025 – 2026</span></div>
+    </div>
+  </div>
+
+</main>
+
+<section class="ticker" aria-label="Project facts">
+  <div class="ticker__track">
+    <span>51 followed artists</span><span aria-hidden="true">·</span>
+    <span>10 Room entities</span><span aria-hidden="true">·</span>
+    <span>200 pages synced per release</span><span aria-hidden="true">·</span>
+    <span>1 req/sec — MusicBrainz rate limit</span><span aria-hidden="true">·</span>
+    <span>1 Hz QR session transfer</span><span aria-hidden="true">·</span>
+    <span>3 platforms, 1 codebase</span><span aria-hidden="true">·</span>
+    <span>Offline-first by default</span><span aria-hidden="true">·</span>
+    <span>English &amp; Russian</span><span aria-hidden="true">·</span>
+    <span>Material 3 · dark + light</span><span aria-hidden="true">·</span>
+    <span>51 followed artists</span><span aria-hidden="true">·</span>
+    <span>10 Room entities</span><span aria-hidden="true">·</span>
+    <span>200 pages synced per release</span><span aria-hidden="true">·</span>
+    <span>1 req/sec — MusicBrainz rate limit</span><span aria-hidden="true">·</span>
+    <span>1 Hz QR session transfer</span><span aria-hidden="true">·</span>
+    <span>3 platforms, 1 codebase</span><span aria-hidden="true">·</span>
+    <span>Offline-first by default</span><span aria-hidden="true">·</span>
+    <span>English &amp; Russian</span><span aria-hidden="true">·</span>
+    <span>Material 3 · dark + light</span><span aria-hidden="true">·</span>
+  </div>
+</section>
+
+<section id="catalogue" class="catalogue">
+  <header class="section-head">
+    <p class="kicker">§ I — The catalogue</p>
+    <h2 class="h2">What it does, in plain terms.</h2>
+    <p class="section-head__sub">
+      Six things. No jargon. The kind of feature list that reads like a shelf
+      you actually want to come back to.
+    </p>
+  </header>
+
+  <ol class="features" role="list">
+
+    <li class="feature feature--wide">
+      <span class="feature__no">01</span>
+      <h3 class="feature__title">Search MusicBrainz, the open encyclopedia</h3>
+      <p class="feature__body">
+        The full <a class="link" href="https://musicbrainz.org/" rel="noopener">MusicBrainz</a> database, queried like a librarian
+        would. Filter by genre, country, founding year. Every artist page is
+        profiled with a description, tags, and the links that go with them —
+        Discogs, Bandcamp, BBC Music, IMDb, the lot.
+      </p>
+      <p class="feature__tags">
+        <span>MusicBrainz API</span><span>Throttled 1 req/s</span><span>Lucene search</span>
+      </p>
+    </li>
+
+    <li class="feature">
+      <span class="feature__no">02</span>
+      <h3 class="feature__title">Every release, in one shelf</h3>
+      <p class="feature__body">
+        Albums, singles, EPs, compilations, live — grouped by type, ordered by
+        date, with cover art from the
+        <a class="link" href="https://coverartarchive.org/" rel="noopener">Cover Art Archive</a>.
+        Drill in for media (vinyl, CD, digital) and the full track listing.
+      </p>
+    </li>
+
+    <li class="feature">
+      <span class="feature__no">03</span>
+      <h3 class="feature__title">Follow, once. Sync, everywhere.</h3>
+      <p class="feature__body">
+        Tap to follow. Your list syncs across every device you sign in on,
+        backed by <a class="link" href="https://supabase.com/" rel="noopener">Supabase</a> with row-level security. Export it as
+        JSON for backup. Import it on a new device with a single tap.
+      </p>
+    </li>
+
+    <li class="feature feature--wide feature--accent">
+      <span class="feature__no">04</span>
+      <h3 class="feature__title">A quiet feed of new releases</h3>
+      <p class="feature__body">
+        The Releases tab is a timeline, not a firehose. The app batch-syncs
+        the latest from every artist you follow using MusicBrainz date-range
+        queries, then hands them to you in chronological order — with swipe
+        to mark seen, swipe to dismiss. Partial syncs are surfaced, not
+        hidden.
+      </p>
+      <p class="feature__tags">
+        <span>All-pages sync</span><span>200-page safety cap</span><span>Partial-sync state</span>
+      </p>
+    </li>
+
+    <li class="feature">
+      <span class="feature__no">05</span>
+      <h3 class="feature__title">QR session transfer</h3>
+      <p class="feature__body">
+        Open the app on a new device, scan a QR code from the one you're
+        already signed in on, and your Supabase session moves over the wire
+        via Realtime. No password typed twice.
+      </p>
+    </li>
+
+    <li class="feature">
+      <span class="feature__no">06</span>
+      <h3 class="feature__title">Offline by default</h3>
+      <p class="feature__body">
+        Every page you read is cached in <a class="link" href="https://developer.android.com/kotlin/multiplatform/room" rel="noopener">Room</a>.
+        Browse the catalogue on the underground. Open a release on the plane.
+        The local cache is the source of truth; the network catches it up.
+      </p>
+    </li>
+
+  </ol>
+</section>
+
+<section id="inside" class="inside">
+  <header class="section-head">
+    <p class="kicker">§ II — Inside the app</p>
+    <h2 class="h2">Four screens, two themes.</h2>
+    <p class="section-head__sub">
+      Search. Discography. The new-releases feed. Your shelf. The interface
+      gets out of the way and lets the cover art do the talking.
+    </p>
+  </header>
+
+  <div class="shots">
+
+    <figure class="shot shot--light">
+      <div class="shot__frame">
+        <img src="img/Screenshot_20260702_223957.png" alt="Search results, light theme — Skull & Bones, Existence, Valar, Mighty Thor, Ice Sword, Нефилим." width="540" height="1212" loading="lazy" />
+      </div>
+      <figcaption>
+        <span class="shot__name">Search</span>
+        <span class="shot__meta">Light · Artists</span>
+      </figcaption>
+    </figure>
+
+    <figure class="shot shot--light">
+      <div class="shot__frame">
+        <img src="img/Screenshot_20260702_223855.png" alt="Artist detail for Amaranthe, light theme — discography with The Catalyst, Manifest, Helix, Maximals." width="540" height="1212" loading="lazy" />
+      </div>
+      <figcaption>
+        <span class="shot__name">Artist detail</span>
+        <span class="shot__meta">Light · Releases</span>
+      </figcaption>
+    </figure>
+
+    <figure class="shot shot--dark">
+      <div class="shot__frame">
+        <img src="img/Screenshot_20260702_224333.png" alt="New releases feed, dark theme — grouped by artist (The Pretty Reckless, August Burns Red, Imminence, Metallica) with cover art." width="540" height="1212" loading="lazy" />
+      </div>
+      <figcaption>
+        <span class="shot__name">Releases feed</span>
+        <span class="shot__meta">Dark · Synced</span>
+      </figcaption>
+    </figure>
+
+    <figure class="shot shot--light">
+      <div class="shot__frame">
+        <img src="img/Screenshot_20260702_224211.png" alt="Favorites list — 51 followed artists sorted alphabetically (Alkonost, Amaranthe, Amon Amarth, As I Lay Dying, …)." width="540" height="1212" loading="lazy" />
+      </div>
+      <figcaption>
+        <span class="shot__name">Favorites</span>
+        <span class="shot__meta">Light · 51 artists</span>
+      </figcaption>
+    </figure>
+
+  </div>
+</section>
+
+<section id="how" class="how">
+  <header class="section-head">
+    <p class="kicker">§ III — How it works</p>
+    <h2 class="h2">A small loop, run well.</h2>
+    <p class="section-head__sub">
+      Three actions, repeated. Each one has a deliberate UI, a deliberate
+      cache, a deliberate sync.
+    </p>
+  </header>
+
+  <ol class="steps" role="list">
+    <li class="step">
+      <span class="step__no">01</span>
+      <h3 class="step__title">Search</h3>
+      <p class="step__body">
+        A query lands on the MusicBrainz API, throttled to one request per
+        second to play nice. Results stream into the local Room cache as
+        they arrive — the first page renders before the rest is done.
+      </p>
+      <p class="step__detail">
+        <span>ApiReleasesRepository</span>
+        <span>RateLimitedApiQueue</span>
+      </p>
+    </li>
+    <li class="step">
+      <span class="step__no">02</span>
+      <h3 class="step__title">Follow</h3>
+      <p class="step__body">
+        A single tap toggles a favorite. The write is local-first — the
+        Supabase sync runs in the background, and the row only shows up on
+        your other devices once it has been accepted.
+      </p>
+      <p class="step__detail">
+        <span>Supabase PostgREST</span>
+        <span>RLS policies</span>
+      </p>
+    </li>
+    <li class="step">
+      <span class="step__no">03</span>
+      <h3 class="step__title">Discover</h3>
+      <p class="step__body">
+        A background sync walks every followed artist's recent release
+        groups, fetches cover art in parallel, and hands the timeline to
+        the Releases tab. Swipe to mark seen. Swipe to dismiss.
+      </p>
+      <p class="step__detail">
+        <span>Lucene date-range query</span>
+        <span>flatMapMerge(25)</span>
+      </p>
+    </li>
+  </ol>
+</section>
+
+<section id="stack" class="stack">
+  <header class="section-head">
+    <p class="kicker">§ IV — The stack</p>
+    <h2 class="h2">What's inside the box.</h2>
+    <p class="section-head__sub">
+      Kotlin Multiplatform at the core. Compose for the UI. Decompose for
+      the component tree. Koin for the wiring. Supabase for the cloud. The
+      libraries you'd pick, in the order you'd pick them.
+    </p>
+  </header>
+
+  <div class="stack__grid">
+
+    <div class="stack__col">
+      <p class="stack__head">Language &amp; UI</p>
+      <ul class="stack__list">
+        <li><span>Kotlin</span><span>2.3.10</span></li>
+        <li><span>Compose Multiplatform</span><span>1.11.0</span></li>
+        <li><span>Material 3</span><span>1.11.0-α</span></li>
+        <li><span>Decompose</span><span>3.4.0</span></li>
+      </ul>
+    </div>
+
+    <div class="stack__col">
+      <p class="stack__head">Wiring &amp; data</p>
+      <ul class="stack__list">
+        <li><span>Koin (KSP)</span><span>4.1.1</span></li>
+        <li><span>Ktor client</span><span>3.4.1</span></li>
+        <li><span>Room</span><span>2.8.4</span></li>
+        <li><span>AndroidX Paging</span><span>3.5.0</span></li>
+      </ul>
+    </div>
+
+    <div class="stack__col">
+      <p class="stack__head">Backend &amp; media</p>
+      <ul class="stack__list">
+        <li><span>Supabase BOM</span><span>3.4.1</span></li>
+        <li><span>MusicBrainz API</span><span>live</span></li>
+        <li><span>Cover Art Archive</span><span>live</span></li>
+        <li><span>Coil image loader</span><span>3.4.0</span></li>
+      </ul>
+    </div>
+
+    <div class="stack__col">
+      <p class="stack__head">Per-platform bits</p>
+      <ul class="stack__list">
+        <li><span>CameraX + ML Kit</span><span>Android QR</span></li>
+        <li><span>ZXing</span><span>Desktop QR</span></li>
+        <li><span>QRCode-Kotlin</span><span>4.5.0</span></li>
+        <li><span>Darwin Ktor engine</span><span>iOS</span></li>
+      </ul>
+    </div>
+
+  </div>
+
+  <p class="stack__foot">
+    Architecture: Decompose <code>ChildStack</code> root &rarr; pager &rarr; tab
+    components, each with its own <code>MutableValue&lt;State&gt;</code>. Koin
+    annotations (<code>@Module</code> · <code>@Single</code> · <code>@Factory</code>) wired through KSP. Custom
+    domain-agnostic paging layer in <code>core/paging/</code>, surfaced to
+    Compose as a single <code>PagingUiState&lt;T&gt;</code> sealed type.
+  </p>
+</section>
+
+<section id="build" class="build">
+  <header class="section-head">
+    <p class="kicker">§ V — Build it</p>
+    <h2 class="h2">Three lines, three platforms.</h2>
+    <p class="section-head__sub">
+      JDK 21 is enforced. The Supabase credentials live in
+      <code>local.properties</code> — without them the build fails, on purpose.
+    </p>
+  </header>
+
+  <ol class="build__list" role="list">
+
+    <li>
+      <p class="build__label">Clone &amp; configure</p>
+      <pre class="code"><code>git clone https://github.com/alexmaryin/FollowMyMus.git
+cd FollowMyMus
+echo "projectId=&lt;your-supabase-project-id&gt;"      &gt;  local.properties
+echo "publishableKey=&lt;your-publishable-key&gt;"      &gt;&gt; local.properties
+echo "secretKey=&lt;your-secret-key&gt;"               &gt;&gt; local.properties</code></pre>
+    </li>
+
+    <li>
+      <p class="build__label">Android — debug build</p>
+      <pre class="code"><code>./gradlew :androidApp:assembleDebug</code></pre>
+    </li>
+
+    <li>
+      <p class="build__label">Desktop — run on the JVM</p>
+      <pre class="code"><code>./gradlew :composeApp:run</code></pre>
+    </li>
+
+    <li>
+      <p class="build__label">iOS — open in Xcode</p>
+      <pre class="code"><code>open iosApp/</code></pre>
+    </li>
+
+  </ol>
+</section>
+
+<footer class="colophon" role="contentinfo">
+  <div class="colophon__inner">
+
+    <div class="colophon__main">
+      <a class="wordmark wordmark--foot" href="#hero">
+        <span class="wordmark__dot" aria-hidden="true"></span>
+        <span class="wordmark__text">FollowMyMus</span>
+      </a>
+      <p class="colophon__line">
+        A record-keeper for the open music web. Built by
+        <a class="link" href="https://github.com/alexmaryin" rel="noopener">Alex Maryin</a>,
+        2025&ndash;2026.
+      </p>
+      <p class="colophon__line">
+        Source under the
+        <a class="link" href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener">GNU GPL v3</a>.
+      </p>
+    </div>
+
+    <div class="colophon__meta">
+      <p class="colophon__attrib">
+        Data &amp; cover art via
+        <a class="link" href="https://musicbrainz.org/" rel="noopener">MusicBrainz</a> &middot;
+        <a class="link" href="https://coverartarchive.org/" rel="noopener">Cover Art Archive</a>.
+        Both are community-maintained open data projects. The app identifies
+        itself as <code>FollowMyMus/1.0.0 (java.ul@gmail.com)</code> per their
+        API etiquette.
+      </p>
+      <p class="colophon__attrib">
+        Album artwork in screenshots &copy; the respective rights holders,
+        used here for illustrative purposes only.
+      </p>
+    </div>
+
+  </div>
+</footer>
+
+<script src="script.js" defer></script>
+</body>
+</html>
