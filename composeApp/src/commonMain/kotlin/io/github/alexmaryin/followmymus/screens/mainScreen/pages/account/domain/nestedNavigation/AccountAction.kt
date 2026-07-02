@@ -18,4 +18,8 @@ sealed interface AccountAction {
     data class ThemeChange(val theme: ThemeMode) : AccountAction
     data class DynamicChange(val dynamicMode: DynamicMode) : AccountAction
     class DownloadQR(val image: ByteArray) : AccountAction
+    data object DeleteAccountClick : AccountAction
+    data class DeleteAccountInputChanged(val input: String) : AccountAction
+    data object ConfirmDeleteAccount : AccountAction
+    data class ExportFavoritesRequested(val isExporting: Boolean) : AccountAction
 }

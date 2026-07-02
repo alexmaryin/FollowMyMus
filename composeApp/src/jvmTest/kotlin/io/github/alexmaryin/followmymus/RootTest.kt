@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.*
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -24,6 +25,7 @@ import io.github.alexmaryin.followmymus.musicBrainz.domain.NewReleasesRepository
 import io.github.alexmaryin.followmymus.musicBrainz.domain.SyncRepository
 import io.github.alexmaryin.followmymus.musicBrainz.domain.models.RemoteSyncStatus
 import io.github.alexmaryin.followmymus.musicBrainz.domain.models.WorkState
+import io.github.alexmaryin.followmymus.preferences.PreferenceSource
 import io.github.alexmaryin.followmymus.rootNavigation.MainRootComponent
 import io.github.alexmaryin.followmymus.rootNavigation.RootComponent
 import io.github.alexmaryin.followmymus.rootNavigation.ui.RootContent
@@ -50,10 +52,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import okio.Path.Companion.toPath
 import org.jetbrains.compose.resources.getString
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -108,6 +112,10 @@ internal class RootTest {
     @OptIn(ExperimentalTestApi::class)
     @BeforeTest
     fun setUp() {
+        val prefsFile = File.createTempFile("root_test", ".preferences_pb").apply { deleteOnExit() }
+        val prefs = PreferenceDataStoreFactory.createWithPath(
+            produceFile = { prefsFile.absolutePath.toPath() }
+        )
         startKoin {
             modules(
                 module {
@@ -123,10 +131,10 @@ internal class RootTest {
                     single<NewReleasesRepository> { mockNewReleases }
                     factory<ArtistsRepository> { mockArtists }
                     factory<AccountHostComponent> { mockk() }
+                    factory<PreferenceSource> { PreferenceSource(prefs) }
                 }
             )
         }
-
     }
 
     @AfterTest

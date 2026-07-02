@@ -32,7 +32,7 @@ essenity = "2.5.0"
 zxing = "3.5.4"
 mockk = "1.14.11"
 room = "2.8.4"
-sqlite = "2.6.2"
+sqlite = "2.7.0"
 coil = "3.5.0"
 
 # app versions
@@ -72,6 +72,7 @@ supabase-bom = { module = "io.github.jan-tennert.supabase:bom", version.ref = "s
 supabase-auth = { module = "io.github.jan-tennert.supabase:auth-kt" }
 supabase-realtime = { module = "io.github.jan-tennert.supabase:realtime-kt" }
 supabase-postgrest = { module = "io.github.jan-tennert.supabase:postgrest-kt" }
+supabase-functions = { module = "io.github.jan-tennert.supabase:functions-kt" }
 
 qrcode = { module = "io.github.g0dkar:qrcode-kotlin", version.ref = "qrcode" }
 camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera2" }
@@ -86,6 +87,7 @@ ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "kto
 ktor-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 ktor-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 
 decompose = { module = "com.arkivanov.decompose:decompose", version.ref = "decompose" }
 decompose-cmp = { module = "com.arkivanov.decompose:extensions-compose", version.ref = "decompose" }

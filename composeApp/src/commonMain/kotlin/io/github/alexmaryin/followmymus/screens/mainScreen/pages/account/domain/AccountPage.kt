@@ -1,10 +1,19 @@
 package io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.domain
 
 import com.arkivanov.decompose.ComponentContext
-import com.arkivanov.decompose.router.stack.*
+import com.arkivanov.decompose.router.stack.ChildStack
+import com.arkivanov.decompose.router.stack.StackNavigation
+import com.arkivanov.decompose.router.stack.childStack
+import com.arkivanov.decompose.router.stack.pop
+import com.arkivanov.decompose.router.stack.pushNew
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.update
 import com.arkivanov.essenty.lifecycle.coroutines.coroutineScope
+import followmymus.composeapp.generated.resources.Res
+import followmymus.composeapp.generated.resources.delete_account_error_local_clear
+import followmymus.composeapp.generated.resources.delete_account_error_remote
+import followmymus.composeapp.generated.resources.delete_account_error_session_expired
+import io.github.alexmaryin.followmymus.core.Result
 import io.github.alexmaryin.followmymus.core.data.asFlow
 import io.github.alexmaryin.followmymus.core.data.saveableMutableValue
 import io.github.alexmaryin.followmymus.core.system.FileHandler
@@ -12,6 +21,7 @@ import io.github.alexmaryin.followmymus.musicBrainz.domain.LocalDbRepository
 import io.github.alexmaryin.followmymus.preferences.PreferenceSource
 import io.github.alexmaryin.followmymus.preferences.clearNewReleasesFloor
 import io.github.alexmaryin.followmymus.screens.mainScreen.domain.SnackbarMsg
+import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.domain.models.AccountError
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.domain.nestedNavigation.AccountAction
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.domain.nestedNavigation.AccountHostComponent
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.domain.nestedNavigation.AccountPageConfig
@@ -27,6 +37,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import org.jetbrains.compose.resources.getString
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.component.KoinComponent
@@ -41,6 +52,7 @@ class AccountPage(
     private val sessionManager: SessionManager,
     private val repository: LocalDbRepository,
     private val preferenceSource: PreferenceSource,
+    private val accountRepository: AccountRepository,
     @InjectedParam private val componentContext: ComponentContext,
     @InjectedParam private val nickname: String,
 ) : AccountHostComponent, ComponentContext by componentContext, KoinComponent {
@@ -113,7 +125,58 @@ class AccountPage(
 
             is AccountAction.DownloadQR -> scope.launch { FileHandler().saveQR(action.image) }
 
+            AccountAction.DeleteAccountClick ->
+                _state.update { it.copy(isDeleteAccountDialogOpened = !state.value.isDeleteAccountDialogOpened, deleteAccountInput = "") }
+
+            is AccountAction.DeleteAccountInputChanged ->
+                _state.update { it.copy(deleteAccountInput = action.input) }
+
+            AccountAction.ConfirmDeleteAccount -> deleteAccount()
+
+            is AccountAction.ExportFavoritesRequested ->
+                _state.update { it.copy(isExportingFavorites = action.isExporting) }
+
             AccountAction.OnBack -> navigation.pop()
+        }
+    }
+
+    private fun deleteAccount() = scope.launch {
+        _state.update { it.copy(isDeletingAccount = true) }
+        try {
+            when (val result = accountRepository.deleteAccount()) {
+                is Result.Success -> {
+                    _state.update { it.copy(sessionLogout = true, isDeleteAccountDialogOpened = false, deleteAccountInput = "") }
+                }
+                is Result.Error -> {
+                    when (val error = result.type) {
+                        is AccountError.SessionExpired -> {
+                            _state.update { it.copy(sessionLogout = true) }
+                            events.send(SnackbarMsg(key = "delete.account.error", message = getString(Res.string.delete_account_error_session_expired)))
+                        }
+                        is AccountError.RemoteError -> events.send(
+                            SnackbarMsg(
+                                key = "delete.account.error",
+                                message = getString(Res.string.delete_account_error_remote, error.cause)
+                            )
+                        )
+                        is AccountError.LocalClearFailed -> events.send(
+                            SnackbarMsg(
+                                key = "delete.account.error",
+                                message = getString(Res.string.delete_account_error_local_clear, error.cause)
+                            )
+                        )
+                    }
+                }
+            }
+        } catch (t: Throwable) {
+            events.send(
+                SnackbarMsg(
+                    key = "delete.account.error",
+                    message = getString(Res.string.delete_account_error_local_clear, t.message ?: "Unexpected error")
+                )
+            )
+        } finally {
+            _state.update { it.copy(isDeletingAccount = false) }
         }
     }
 

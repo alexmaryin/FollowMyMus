@@ -130,4 +130,16 @@
     <string name="favorites_import_error_empty_artist_entry">Failed to import: empty artist entry at index %1$d</string>
     <string name="favorites_import_error_network">Failed to import: no network connection, please try again</string>
     <string name="favorites_import_error_unknown">Failed to import: unexpected error</string>
+    <!--    Account deletion-->
+    <string name="account_danger_zone_title">Danger Zone</string>
+    <string name="account_delete_account">Delete account</string>
+    <string name="delete_account_dialog_title">Delete Account</string>
+    <string name="delete_account_dialog_warning">This action is irreversible. Your account and all associated data will be permanently deleted.</string>
+    <string name="delete_account_dialog_instruction">To confirm, type your nickname below:</string>
+    <string name="delete_account_dialog_input_label">Nickname</string>
+    <string name="delete_account_dialog_confirm">Delete</string>
+    <string name="delete_account_export_favorites">Export favorites</string>
+    <string name="delete_account_error_session_expired">Session expired. Please log in again.</string>
+    <string name="delete_account_error_remote">Failed to delete account: %1$s</string>
+    <string name="delete_account_error_local_clear">Failed to clear local data: %1$s</string>
 </resources>
