@@ -138,8 +138,30 @@ code, pre {
 }
 .topbar__cta:hover { background: var(--ink-2); border-color: var(--groove); }
 
+.topbar__lang {
+  display: none;
+  align-items: center;
+  gap: .35rem;
+  margin-left: .75rem;
+}
+.topbar__lang-link {
+  display: inline-flex;
+  align-items: center;
+  padding: .2rem;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  transition: border-color .15s var(--ease), opacity .15s var(--ease);
+  opacity: .5;
+}
+.topbar__lang-link:hover { opacity: .85; }
+.topbar__lang-link--active {
+  opacity: 1;
+  border-color: var(--rule-2);
+}
+
 @media (min-width: 720px) {
   .topbar__nav { display: flex; }
+  .topbar__lang { display: flex; }
 }
 
 
@@ -296,8 +318,8 @@ code, pre {
     0 30px 60px -20px rgba(0,0,0,.7),
     0 0 120px -30px rgba(255,90,31,.18);
   overflow: hidden;
+  animation: spin 20s linear infinite;
 }
-.record__grooves { animation: spin 14s linear infinite; }
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
@@ -471,8 +493,7 @@ code, pre {
 .catalogue,
 .inside,
 .how,
-.stack,
-.build {
+.stack {
   padding: clamp(4rem, 8vw, 7rem) 0;
 }
 
@@ -757,47 +778,6 @@ code, pre {
   border-radius: 3px;
   color: var(--paper);
 }
-
-
-/* =====================================================================
-   Build
-   ===================================================================== */
-
-.build__list {
-  list-style: none; margin: 0; padding: 0 var(--gutter);
-  max-width: var(--rail); margin-inline: auto;
-  display: grid; gap: 1.5rem;
-  counter-reset: build;
-}
-@media (min-width: 820px) {
-  .build__list { grid-template-columns: 1fr 1fr; }
-  .build__list li:first-child { grid-column: 1 / -1; }
-}
-
-.build__label {
-  margin: 0 0 .55rem;
-  font-family: var(--mono);
-  font-size: .72rem;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--label);
-}
-
-.code {
-  margin: 0;
-  padding: 1rem 1.1rem;
-  background: var(--ink-2);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  overflow-x: auto;
-  font-size: .82rem;
-  line-height: 1.6;
-  color: var(--bone);
-  white-space: pre;
-}
-.code code { color: inherit; }
-.code::-webkit-scrollbar { height: 6px; }
-.code::-webkit-scrollbar-thumb { background: var(--rule-2); border-radius: 3px; }
 
 
 /* =====================================================================

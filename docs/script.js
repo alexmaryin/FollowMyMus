@@ -3,7 +3,7 @@
   if (reduce) return;
 
   const targets = document.querySelectorAll(
-    ".feature, .shot, .step, .stack__col, .build__list > li, .section-head, .hero__copy"
+    ".feature, .shot, .step, .stack__col, .section-head, .hero__copy"
   );
   targets.forEach((el, i) => {
     el.classList.add("reveal");
