@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>Удаление аккаунта — FollowMyMus</title>
+<meta name="description" content="Как удалить аккаунт FollowMyMus и какие данные при этом удаляются." />
+<meta name="theme-color" content="#0B0A08" />
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png" />
+<link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  .delete {
+    max-width: 72ch;
+    margin: 0 auto;
+    padding: clamp(3rem, 6vw, 5rem) var(--gutter) clamp(4rem, 8vw, 6rem);
+  }
+  .delete h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2rem, 5vw, 3rem);
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    color: var(--paper);
+    margin: 0 0 .5rem;
+  }
+  .delete .delete__date {
+    font-family: var(--mono);
+    font-size: .78rem;
+    color: var(--groove);
+    margin: 0 0 3rem;
+  }
+  .delete h2 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(1.3rem, 2.5vw, 1.7rem);
+    color: var(--paper);
+    margin: 2.5rem 0 1rem;
+    letter-spacing: -.01em;
+  }
+  .delete h3 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 1.15rem;
+    color: var(--paper);
+    margin: 2rem 0 .75rem;
+  }
+  .delete p, .delete li {
+    color: var(--bone);
+    font-size: .98rem;
+    line-height: 1.65;
+    margin: 0 0 1rem;
+  }
+  .delete ol, .delete ul {
+    padding-left: 1.5rem;
+    margin: 0 0 1rem;
+  }
+  .delete ol li, .delete ul li {
+    margin-bottom: .5rem;
+  }
+  .delete hr {
+    border: none;
+    border-top: 1px solid var(--rule);
+    margin: 2rem 0;
+  }
+  .delete a.link {
+    color: var(--paper);
+    border-bottom: 1px solid var(--rule-2);
+    padding-bottom: 1px;
+  }
+  .delete a.link:hover { border-bottom-color: var(--label); }
+  .delete__back {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin-bottom: 2rem;
+    font-size: .88rem;
+    color: var(--groove-2);
+    transition: color .15s var(--ease);
+  }
+  .delete__back:hover { color: var(--paper); }
+  .delete__notice {
+    border: 1px solid var(--rule-2);
+    border-left: 3px solid var(--label);
+    padding: 1rem 1.25rem;
+    margin: 0 0 2rem;
+    font-size: .92rem;
+    color: var(--bone);
+    background: rgba(255, 90, 31, .04);
+  }
+  .delete__notice strong { color: var(--paper); }
+  .delete__steps {
+    counter-reset: step;
+    list-style: none;
+    padding-left: 0;
+    margin: 0 0 1rem;
+  }
+  .delete__steps li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 2.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .delete__steps li::before {
+    content: counter(step, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-family: var(--mono);
+    font-size: .82rem;
+    color: var(--label);
+    letter-spacing: .04em;
+  }
+  .delete__steps li strong {
+    display: block;
+    color: var(--paper);
+    font-weight: 600;
+    margin-bottom: .2rem;
+  }
+</style>
+</head>
+<body>
+
+<a class="skip" href="#delete-content">Перейти к содержимому</a>
+
+<header class="topbar" role="banner">
+  <a class="wordmark" href="index.html#hero" aria-label="FollowMyMus — главная">
+    <span class="wordmark__dot" aria-hidden="true"></span>
+    <span class="wordmark__text">FollowMyMus</span>
+  </a>
+  <nav class="topbar__nav" aria-label="Основная навигация">
+    <a href="index.html#catalogue">Возможности</a>
+    <a href="index.html#inside">Скриншоты</a>
+    <a href="index.html#how">Интерфейс</a>
+    <a href="index.html#stack">Стек</a>
+  </nav>
+  <div class="topbar__lang" aria-label="Язык">
+    <a href="../delete-account.html" class="topbar__lang-link" title="English">
+      <svg viewBox="0 0 60 30" width="20" height="10" aria-hidden="true"><clipPath id="s-del-ru"><path d="M0,0 v30 h60 v-30z"/></clipPath><clipPath id="t-del-ru"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><g clip-path="url(#s-del-ru)"><path d="M0,0 v30 h60 v-30z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#t-del-ru)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></g></svg>
+    </a>
+    <a href="delete-account.html" class="topbar__lang-link topbar__lang-link--active" title="Русский">
+      <svg viewBox="0 0 9 6" width="18" height="12" aria-hidden="true"><rect fill="#fff" width="9" height="3"/><rect fill="#d52b1e" y="3" width="9" height="3"/><rect fill="#0039a6" width="9" height="2"/></svg>
+    </a>
+  </div>
+  <a class="topbar__cta" href="https://github.com/alexmaryin/FollowMyMus">
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.22.48-2.69-1.07-2.69-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.94.29.25.54.74.54 1.49v2.21c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+    <span>GitHub</span>
+  </a>
+</header>
+
+<main id="delete-content" class="delete">
+
+  <a class="delete__back" href="index.html">
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8H3M7 4l-4 4 4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    На главную
+  </a>
+
+  <h1>Удаление аккаунта</h1>
+  <p class="delete__date">FollowMyMus · Алексей Марьин · последнее обновление: 4 июля 2026 г.</p>
+
+  <hr />
+
+  <p>На этой странице описано, как полностью удалить свою учётную запись <strong>FollowMyMus</strong> и что происходит с относящимися к ней данными. Страница дополняет <a class="link" href="privacy.html">Политику конфиденциальности</a> и используется в описании приложения в Google Play.</p>
+
+  <div class="delete__notice">
+    <strong>Внимание — удаление необратимо.</strong>
+    После удаления аккаунт восстановить нельзя. Настоятельно рекомендуем <em>до</em> подтверждения удаления сохранить список избранного (см. шаг&nbsp;4) — восстановить эти данные после удаления невозможно.
+  </div>
+
+  <hr />
+
+  <h2>1. Как удалить аккаунт из приложения</h2>
+  <p>Приложение <strong>FollowMyMus</strong> разработано <strong>Алексеем Марьиным</strong>. Удаление выполняется внутри приложения и срабатывает немедленно. Порядок действий следующий:</p>
+
+  <ol class="delete__steps">
+    <li>
+      <strong>Откройте страницу «Аккаунт»</strong>
+      Запустите FollowMyMus и перейдите на вкладку <em>«Аккаунт»</em> в главной навигации.
+    </li>
+    <li>
+      <strong>Откройте раздел «Опасная зона»</strong>
+      Прокрутите страницу «Аккаунт» вниз. Последний раздел называется <em>«Опасная зона»</em> и визуально отделён от остального содержимого страницы.
+    </li>
+    <li>
+      <strong>Нажмите кнопку «Удалить»</strong>
+      Внутри раздела <em>«Опасная зона»</em> нажмите кнопку <em>«Удалить»</em>. Откроется экран подтверждения.
+    </li>
+    <li>
+      <strong>Сохраните список избранного (рекомендуется)</strong>
+      Перед подтверждением нажмите на экране подтверждения действие <em>«Экспорт избранного»</em>. Оно сохранит JSON-файл со списком отслеживаемых исполнителей, отмеченных релизов и всех добавленных вами заметок — это пригодится как резервная копия, потому что после удаления эти данные будут стёрты.
+    </li>
+    <li>
+      <strong>Введите свой никнейм для подтверждения</strong>
+      Чтобы исключить случайное удаление, экран подтверждения требует ввести ваш текущий <em>никнейм</em> (псевдоним, выбранный при создании аккаунта) точно в том виде, в каком он отображается на странице «Аккаунт».
+    </li>
+    <li>
+      <strong>Нажмите «Удалить»</strong>
+      Когда никнейм введён верно, кнопка <em>«Удалить»</em> становится активной. Нажмите её, чтобы полностью удалить аккаунт. Сессия завершится, а локальный кэш на этом же экране будет очищен.
+    </li>
+  </ol>
+
+  <p>Весь процесс занимает несколько секунд. По его завершении все связанные с аккаунтом облачные данные удаляются, и вы возвращаетесь на стартовый экран.</p>
+
+  <hr />
+
+  <h2>2. Как запросить удаление аккаунта по электронной почте</h2>
+  <p>Если у вас больше нет доступа к устройству, на котором установлен FollowMyMus, удаление можно запросить по электронной почте, написав разработчику на <a class="link" href="mailto:java.ul@gmail.com">java.ul@gmail.com</a>. В письме укажите:</p>
+  <ul>
+    <li>никнейм вашего аккаунта;</li>
+    <li>примерную дату создания аккаунта (если помните).</li>
+  </ul>
+  <p>Запросы обрабатываются вручную, подтверждение отправляется на адрес, с которого поступило обращение. Этот канал — резервный; рекомендуемый способ удаления — в приложении, как описано выше.</p>
+
+  <hr />
+
+  <h2>3. Какие данные удаляются</h2>
+  <p>При удалении аккаунта из рабочей базы данных <strong>полностью и необратимо</strong> удаляются:</p>
+  <ul>
+    <li><strong>запись аккаунта</strong> — никнейм (псевдоним) и хэш пароля;</li>
+    <li><strong>список избранного</strong> — список отслеживаемых исполнителей, релизов и связанных с ними заметок, сохранённых в приложении;</li>
+    <li><strong>состояние облачной синхронизации</strong> — всё, что было синхронизировано с Supabase в рамках вашего аккаунта (статусы прочтения, заметки о релизах, пользовательские теги).</li>
+  </ul>
+  <p>Локально кэшированные на устройстве данные — в том числе релизы, скачанные для офлайн-просмотра — также очищаются приложением в рамках того же экрана, так что после удаления на телефоне не остаётся никаких следов аккаунта.</p>
+
+  <hr />
+
+  <h2>4. Какие данные сохраняются и как долго</h2>
+  <p>FollowMyMus не собирает аналитику, рекламные идентификаторы и какие-либо персональные данные помимо самой записи аккаунта. После удаления на нашей стороне не остаётся никакого профиля, связанного с вами. Единственные места, где данные могут какое-то время сохраняться, — это инфраструктурные резервные копии:</p>
+  <ul>
+    <li><strong>Резервные копии базы данных Supabase.</strong> В качестве бэкенда FollowMyMus использует Supabase. Supabase хранит зашифрованные point-in-time-копии рабочей базы данных <strong>до 7 дней</strong> для аварийного восстановления. В течение этого срока копии удалённых строк аккаунта могут присутствовать в этих бэкапах. По истечении срока хранения резервные копии ротируются, и данные становятся невосстановимыми.</li>
+    <li><strong>Локальное хранилище устройства.</strong> FollowMyMus не оставляет никаких связанных с аккаунтом данных на устройстве после удаления. Если вы дополнительно удалите приложение, никаких дальнейших действий не требуется.</li>
+  </ul>
+  <p>Сторонние рекламные, маркетинговые или аналитические сервисы не получают никаких данных из описанных выше — ни до, ни в момент, ни после удаления.</p>
+
+  <hr />
+
+  <h2>5. Восстановление удалённого аккаунта</h2>
+  <p>Удаление аккаунта окончательно. Поскольку хэш пароля и никнейм стираются, тот же никнейм становится доступен для повторной регистрации, однако история, избранное и состояние синхронизации восстановлению не подлежат. Периода охлаждения нет, и у разработчика нет возможности отменить удаление, выполненное из приложения.</p>
+
+  <hr />
+
+  <h2>6. Контакты</h2>
+  <p>Если у вас есть вопросы по удалению аккаунта или по этой странице, напишите разработчику:<br />
+  <a class="link" href="mailto:java.ul@gmail.com">java.ul@gmail.com</a></p>
+  <p>См. также: <a class="link" href="privacy.html">Политика конфиденциальности</a></p>
+
+</main>
+
+<footer class="colophon" role="contentinfo">
+  <div class="colophon__inner">
+    <div class="colophon__main">
+      <a class="wordmark wordmark--foot" href="index.html#hero">
+        <span class="wordmark__dot" aria-hidden="true"></span>
+        <span class="wordmark__text">FollowMyMus</span>
+      </a>
+      <p class="colophon__line">
+        Хранитель записей открытого музыкального веба. Создан
+        <a class="link" href="https://github.com/alexmaryin" rel="noopener">Алексеем Мариным</a>,
+        2025&ndash;2026.
+      </p>
+      <p class="colophon__line">
+        Исходный код под лицензией
+        <a class="link" href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener">GNU GPL v3</a>.
+      </p>
+    </div>
+    <div class="colophon__meta">
+      <p class="colophon__attrib">
+        Данные и обложки через
+        <a class="link" href="https://musicbrainz.org/" rel="noopener">MusicBrainz</a> &middot;
+        <a class="link" href="https://coverartarchive.org/" rel="noopener">Cover Art Archive</a>.
+        Оба проекта поддерживаются сообществом.
+      </p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
