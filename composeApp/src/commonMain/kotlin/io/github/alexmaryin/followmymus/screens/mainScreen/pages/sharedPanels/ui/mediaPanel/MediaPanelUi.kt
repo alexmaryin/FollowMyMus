@@ -30,6 +30,7 @@ import io.github.alexmaryin.followmymus.core.ui.toCompactDuration
 import io.github.alexmaryin.followmymus.musicBrainz.data.remote.model.enums.toLocalizedResourceName
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.sharedPanels.domain.mediaDetailsPanel.MediaDetails
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.sharedPanels.ui.components.ListHeader
+import io.github.alexmaryin.followmymus.screens.mainScreen.pages.sharedPanels.ui.releasesPanel.components.ResourcesRowFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -37,6 +38,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun MediaPanelUi(component: MediaDetails) {
     val state by component.state.subscribeAsState()
+    val resources by component.resources.subscribeAsState()
     val media = component.media.collectAsLazyPagingItems()
     val gridState = rememberLazyStaggeredGridState()
 
@@ -54,6 +56,7 @@ fun MediaPanelUi(component: MediaDetails) {
             OnContent { items ->
                 Column {
                     ListHeader(caption = "${state.releaseName} · ${state.mediaCount}")
+                    ResourcesRowFlow(resources = resources)
                     LazyVerticalStaggeredGrid(
                         columns = StaggeredGridCells.Adaptive(minSize = 200.dp),
                         verticalItemSpacing = 4.dp,

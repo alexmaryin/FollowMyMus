@@ -4,6 +4,7 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.start
 import io.github.alexmaryin.followmymus.musicBrainz.data.repository.FakeNewReleasesRepository
+import io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.domain.list.ArtistGroupKey
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.domain.list.NewReleasesList
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.domain.list.NewReleasesListAction
 import io.github.alexmaryin.followmymus.preferences.PreferenceSource
@@ -25,6 +26,7 @@ class NewReleasesListActionTest {
     private lateinit var repository: FakeNewReleasesRepository
     private lateinit var component: NewReleasesList
     private val openMediaCalls = mutableListOf<Pair<String, String>>()
+    private val openArtistCalls = mutableListOf<ArtistGroupKey>()
     private val mockPrefs: PreferenceSource = mockk(relaxed = true)
 
     @BeforeTest
@@ -36,6 +38,7 @@ class NewReleasesListActionTest {
             repository = repository,
             context = DefaultComponentContext(lifecycle),
             openMedia = { id, name -> openMediaCalls += id to name },
+            openArtist = { key -> openArtistCalls += key },
             preferenceSource = mockPrefs,
         )
     }
@@ -136,6 +139,14 @@ class NewReleasesListActionTest {
         component(NewReleasesListAction.SelectRelease("rg-1", "Test Release"))
 
         assertEquals(listOf("rg-1" to "Test Release"), openMediaCalls)
+    }
+
+    @Test
+    fun `SelectArtist calls openArtist with the artist group key`() = runTest {
+        val key = ArtistGroupKey("artist-1", "Test Artist")
+        component(NewReleasesListAction.SelectArtist(key))
+
+        assertEquals(listOf(key), openArtistCalls)
     }
 
     @Test

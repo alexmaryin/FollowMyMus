@@ -36,8 +36,8 @@ sqlite = "2.7.0"
 coil = "3.5.0"
 
 # app versions
-android-versionCode = "2"
-packageVersion = "1.0.0"
+android-versionCode = "3"
+packageVersion = "1.0.1"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }

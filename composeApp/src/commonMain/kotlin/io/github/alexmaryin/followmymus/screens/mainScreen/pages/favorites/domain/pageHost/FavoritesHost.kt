@@ -5,6 +5,7 @@ import com.arkivanov.decompose.ExperimentalDecomposeApi
 import com.arkivanov.decompose.router.panels.*
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.update
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.lifecycle.coroutines.coroutineScope
 import com.arkivanov.essenty.lifecycle.doOnStart
 import followmymus.composeapp.generated.resources.*
@@ -17,6 +18,7 @@ import io.github.alexmaryin.followmymus.musicBrainz.domain.FavoritesImportExport
 import io.github.alexmaryin.followmymus.musicBrainz.domain.FavoritesImportExportRepository
 import io.github.alexmaryin.followmymus.musicBrainz.domain.SyncRepository
 import io.github.alexmaryin.followmymus.musicBrainz.domain.models.RemoteSyncStatus
+import io.github.alexmaryin.followmymus.screens.mainScreen.domain.FavoriteArtistRequest
 import io.github.alexmaryin.followmymus.screens.mainScreen.domain.SnackbarMsg
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.favorites.domain.favoritesPanel.FavoritesList
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.favorites.domain.favoritesPanel.FavoritesListAction
@@ -48,7 +50,9 @@ class FavoritesHost(
     private val syncRepository: SyncRepository,
     private val favoritesImportExportRepository: FavoritesImportExportRepository,
     @InjectedParam private val componentContext: ComponentContext,
-    @InjectedParam nickname: String
+    @InjectedParam nickname: String,
+    @InjectedParam private val artistRequests: Channel<FavoriteArtistRequest>,
+    @InjectedParam private val returnToPage: (Int) -> Unit
 ) : FavoritesHostComponent, ComponentContext by componentContext, KoinComponent {
 
     private val _state by saveableMutableValue(FavoritesHostState.serializer(), init = {
@@ -57,6 +61,10 @@ class FavoritesHost(
     override val state: Value<FavoritesHostState> = _state
 
     private val scope = componentContext.coroutineScope()
+
+    private var externalSourcePage: Int? = null
+
+    private val externalBackCallback = BackCallback(isEnabled = false, onBack = ::onBack)
 
     override val events = Channel<SnackbarMsg>()
     override val scaffoldSlots = FavoriteHostSlots(this)
@@ -82,6 +90,7 @@ class FavoritesHost(
                     backVisible = backIsVisible
                 )
             }
+            updateExternalBackCallback()
         },
         handleBackButton = true,
         mainFactory = { _, ctx -> getFavoritesList(ctx) },
@@ -92,6 +101,8 @@ class FavoritesHost(
     override val panels: Value<ChildPanels<*, FavoritesList, *, ReleasesList, *, MediaDetails>> = _panels
 
     init {
+        backHandler.register(externalBackCallback)
+
         panels.asFlow().flatMapLatest { updatePanels ->
             merge(
                 updatePanels.main.instance.scaffoldSlots.snackbarMessages,
@@ -103,6 +114,14 @@ class FavoritesHost(
             .onEach { message -> events.send(message) }
             .launchIn(scope)
 
+        scope.launch {
+            for (request in artistRequests) {
+                invoke(FavoritesHostAction.ShowReleases(request.artistId, request.artistName))
+                externalSourcePage = request.sourcePageIndex
+                _panels.value.main.instance(FavoritesListAction.MarkArtistSelected(request.artistId))
+                updateExternalBackCallback()
+            }
+        }
 
         lifecycle.doOnStart {
             scope.launch {
@@ -128,7 +147,23 @@ class FavoritesHost(
         }
     }
 
+    private fun updateExternalBackCallback() {
+        externalBackCallback.isEnabled = externalSourcePage != null &&
+            state.value.artistIdSelected != null && state.value.releaseIdSelected == null
+    }
+
     private fun onBack() {
+        val source = externalSourcePage
+        if (source != null && state.value.releaseIdSelected == null) {
+            externalSourcePage = null
+            popCurrentPanel()
+            returnToPage(source)
+            return
+        }
+        popCurrentPanel()
+    }
+
+    private fun popCurrentPanel() {
         if (state.value.releaseIdSelected != null) {
             panels.value.details?.instance(ReleasesListAction.DeselectRelease)
         } else if (state.value.artistIdSelected != null) {
@@ -156,6 +191,7 @@ class FavoritesHost(
             }
 
             is FavoritesHostAction.ShowReleases -> {
+                externalSourcePage = null
                 navigation.navigate { state ->
                     state.copy(
                         details = FavoritesPanelConfig.ReleasesConfig(

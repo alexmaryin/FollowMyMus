@@ -44,6 +44,11 @@ class ApiMediaRepository(
     override fun getMediaCount(releaseId: String): Flow<Int?> =
         RoomPagingCount { mediaDao.getMediaCount(releaseId) }.flow
 
+    override fun getReleaseResources(releaseId: String): Flow<Map<String, List<io.github.alexmaryin.followmymus.screens.mainScreen.pages.sharedPanels.domain.models.Resource>>> =
+        mediaDao.getReleaseResources(releaseId).map { resources ->
+            resources.map { it.toResource() }.groupBy { it.resourceName }
+        }
+
     private suspend fun persistPage(releaseId: String, releases: List<MediaDto>) {
         mediaDao.insertMedia(
             media = releases.map { it.toEntity(releaseId) },
