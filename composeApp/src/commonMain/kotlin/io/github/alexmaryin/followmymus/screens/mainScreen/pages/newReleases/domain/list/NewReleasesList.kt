@@ -37,6 +37,7 @@ class NewReleasesList(
     private val preferenceSource: PreferenceSource,
     private val context: ComponentContext,
     private val openMedia: (releaseId: String, releaseName: String) -> Unit,
+    private val openArtist: (ArtistGroupKey) -> Unit,
 ) : Page, ComponentContext by context, KoinComponent {
 
 
@@ -51,7 +52,7 @@ class NewReleasesList(
     val state: Value<NewReleasesListState> = _state
 
     private val pager = retainedInstance { NewReleasesPager(repository) }
-    val releases: Flow<PagingData<GroupedItem<NewReleaseEntity, String>>> = pager.releases
+    val releases: Flow<PagingData<GroupedItem<NewReleaseEntity, ArtistGroupKey>>> = pager.releases
 
     private val scope = context.coroutineScope()
 
@@ -81,6 +82,8 @@ class NewReleasesList(
                 action.releaseId,
                 action.releaseName
             )
+
+            is NewReleasesListAction.SelectArtist -> openArtist(action.key)
 
             is NewReleasesListAction.Dismiss -> {
                 scope.launch { repository.markDismissed(action.releaseId) }
@@ -121,9 +124,9 @@ private class NewReleasesPager(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    val releases: Flow<PagingData<GroupedItem<NewReleaseEntity, String>>> =
+    val releases: Flow<PagingData<GroupedItem<NewReleaseEntity, ArtistGroupKey>>> =
         repository.getNewReleases()
-            .map { page -> page.groupedBy { it.artistName } }
+            .map { page -> page.groupedBy { ArtistGroupKey(it.artistId, it.artistName) } }
             .cachedIn(scope)
 
     override fun onDestroy() {

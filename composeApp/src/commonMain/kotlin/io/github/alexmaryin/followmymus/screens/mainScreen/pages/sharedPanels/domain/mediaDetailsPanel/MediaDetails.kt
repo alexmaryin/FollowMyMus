@@ -1,6 +1,7 @@
 package io.github.alexmaryin.followmymus.screens.mainScreen.pages.sharedPanels.domain.mediaDetailsPanel
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.update
 import com.arkivanov.essenty.lifecycle.coroutines.coroutineScope
@@ -12,6 +13,7 @@ import io.github.alexmaryin.followmymus.musicBrainz.domain.MediaRepository
 import io.github.alexmaryin.followmymus.musicBrainz.domain.models.WorkState
 import io.github.alexmaryin.followmymus.screens.mainScreen.domain.SnackbarMsg
 import io.github.alexmaryin.followmymus.screens.mainScreen.domain.mainScreenPager.Page
+import io.github.alexmaryin.followmymus.screens.mainScreen.pages.sharedPanels.domain.models.Resource
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.sharedPanels.ui.mediaPanel.ReleasePanelSlots
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.filterNotNull
@@ -42,6 +44,9 @@ class MediaDetails(
 
     val mediaCount = repository.getMediaCount(releaseId)
 
+    private val _resources = MutableValue<Map<String, List<Resource>>>(emptyMap())
+    val resources: Value<Map<String, List<Resource>>> = _resources
+
     private val scope = context.coroutineScope()
 
     init {
@@ -57,6 +62,12 @@ class MediaDetails(
             scope.launch {
                 mediaCount.filterNotNull().collect { count ->
                     _state.update { it.copy(mediaCount = count) }
+                }
+            }
+
+            scope.launch {
+                repository.getReleaseResources(releaseId).collect { resources ->
+                    _resources.value = resources
                 }
             }
 

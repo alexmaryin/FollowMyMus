@@ -8,12 +8,15 @@ import com.arkivanov.decompose.router.pages.select
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.update
+import io.github.alexmaryin.followmymus.screens.mainScreen.domain.FavoriteArtistRequest
 import io.github.alexmaryin.followmymus.screens.mainScreen.domain.MainScreenAction
 import io.github.alexmaryin.followmymus.screens.mainScreen.domain.MainScreenState
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.domain.nestedNavigation.AccountHostComponent
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.artists.domain.panelsNavigation.ArtistsHostComponent
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.favorites.domain.panelsNavigation.FavoritesHostComponent
+import io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.domain.list.ArtistGroupKey
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.domain.panelsNavigation.NewReleasesHostComponent
+import kotlinx.coroutines.channels.Channel
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.component.KoinComponent
@@ -29,6 +32,8 @@ class MainPagerComponent(
     private val navigation = PagesNavigation<PagerConfig>()
     private val _state = MutableValue(MainScreenState(nickName))
     override val state: Value<MainScreenState> get() = _state
+
+    private val favoriteArtistRequests = Channel<FavoriteArtistRequest>(Channel.BUFFERED)
 
     override val pages = childPages(
         source = navigation,
@@ -53,17 +58,25 @@ class MainPagerComponent(
             }
 
             PagerConfig.Favorites -> get<FavoritesHostComponent> {
-                parametersOf(context, state.value.nickname)
+                parametersOf(context, state.value.nickname, favoriteArtistRequests, ::onReturnToPage)
             }
 
             PagerConfig.Releases -> get<NewReleasesHostComponent> {
-                parametersOf(context)
+                parametersOf(context, ::onOpenFavoriteArtist)
             }
 
             is PagerConfig.Account -> get<AccountHostComponent> {
                 parametersOf(context, state.value.nickname)
             }
         }
+    }
+
+    private fun onOpenFavoriteArtist(key: ArtistGroupKey) {
+        invoke(MainScreenAction.OpenFavoriteArtist(key.id, key.name))
+    }
+
+    private fun onReturnToPage(index: Int) {
+        invoke(MainScreenAction.SelectPage(index))
     }
 
     override fun invoke(action: MainScreenAction) {
@@ -73,6 +86,17 @@ class MainPagerComponent(
                     _state.update { it.copy(activePageIndex = action.index) }
                     navigation.select(action.index)
                 }
+            }
+
+            is MainScreenAction.OpenFavoriteArtist -> {
+                favoriteArtistRequests.trySend(
+                    FavoriteArtistRequest(
+                        artistId = action.artistId,
+                        artistName = action.artistName,
+                        sourcePageIndex = state.value.activePageIndex
+                    )
+                )
+                invoke(MainScreenAction.SelectPage(MainPages.FAVORITES.index))
             }
         }
     }

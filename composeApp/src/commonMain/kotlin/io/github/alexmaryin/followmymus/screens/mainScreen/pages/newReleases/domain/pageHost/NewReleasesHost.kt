@@ -12,6 +12,7 @@ import io.github.alexmaryin.followmymus.core.data.saveableMutableValue
 import io.github.alexmaryin.followmymus.musicBrainz.domain.NewReleasesRepository
 import io.github.alexmaryin.followmymus.preferences.PreferenceSource
 import io.github.alexmaryin.followmymus.screens.mainScreen.domain.SnackbarMsg
+import io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.domain.list.ArtistGroupKey
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.domain.list.NewReleasesList
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.domain.list.NewReleasesListAction
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.domain.panelsNavigation.NewReleasesHostComponent
@@ -33,6 +34,7 @@ import org.koin.core.component.get
 @Factory(binds = [NewReleasesHostComponent::class])
 class NewReleasesHost(
     @InjectedParam private val componentContext: ComponentContext,
+    @InjectedParam private val openArtist: (ArtistGroupKey) -> Unit,
 ) : NewReleasesHostComponent, ComponentContext by componentContext, KoinComponent {
 
     private val _state by saveableMutableValue(NewReleasesHostState.serializer(), init = ::NewReleasesHostState)
@@ -111,6 +113,7 @@ class NewReleasesHost(
             context = context,
             openMedia = { releaseId, releaseName ->
                 invoke(NewReleasesHostAction.ShowMediaDetails(releaseId, releaseName))
-            }
+            },
+            openArtist = openArtist
         )
 }

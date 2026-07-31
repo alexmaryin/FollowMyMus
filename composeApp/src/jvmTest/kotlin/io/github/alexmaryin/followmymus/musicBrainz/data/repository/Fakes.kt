@@ -236,6 +236,11 @@ class RecordingMediaDao : MediaDao {
     override fun getMediaCount(releaseId: String) =
         error("not used in paging tests")
 
+    override fun getReleaseResources(releaseId: String): Flow<List<MediaResourceEntity>> {
+        val mediaIds = insertedMedia.filter { it.releaseId == releaseId }.map { it.id }.toSet()
+        return flowOf(insertedResources.filter { it.mediaId in mediaIds })
+    }
+
     override suspend fun insertRawMedia(media: List<MediaEntity>) {
         insertedMedia += media
     }

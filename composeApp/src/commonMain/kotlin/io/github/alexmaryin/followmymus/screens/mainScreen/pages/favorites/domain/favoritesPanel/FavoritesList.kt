@@ -81,6 +81,10 @@ class FavoritesList(
                 hostAction(FavoritesHostAction.ShowReleases(action.artistId, action.artistName))
             }
 
+            is FavoritesListAction.MarkArtistSelected -> _state.update {
+                it.copy(selectedArtist = action.artistId)
+            }
+
             is FavoritesListAction.OpenConfirmToRemove -> _state.update {
                 it.copy(isRemoveDialogVisible = true, artistToRemove = action.artist)
             }

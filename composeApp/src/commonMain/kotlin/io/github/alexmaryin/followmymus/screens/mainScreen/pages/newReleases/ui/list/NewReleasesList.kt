@@ -2,6 +2,7 @@ package io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.ui
 
 import ErrorPlaceholder
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,7 @@ import io.github.alexmaryin.followmymus.musicBrainz.data.local.model.NewReleaseE
 import io.github.alexmaryin.followmymus.musicBrainz.data.local.model.NewReleaseState
 import io.github.alexmaryin.followmymus.musicBrainz.data.remote.model.enums.SecondaryType
 import io.github.alexmaryin.followmymus.screens.commonUi.EmptyListPlaceholder
+import io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.domain.list.ArtistGroupKey
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.domain.list.NewReleasesList
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.domain.list.NewReleasesListAction
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.sharedPanels.domain.models.Release
@@ -71,6 +73,7 @@ fun NewReleasesList(component: NewReleasesList) {
                 NewReleasesListContent(
                     releases = paged,
                     onSelect = { id, name -> component(NewReleasesListAction.SelectRelease(id, name)) },
+                    onSelectArtist = { key -> component(NewReleasesListAction.SelectArtist(key)) },
                     onDismiss = { id -> component(NewReleasesListAction.Dismiss(id)) }
                 )
             }
@@ -80,8 +83,9 @@ fun NewReleasesList(component: NewReleasesList) {
 
 @Composable
 private fun NewReleasesListContent(
-    releases: LazyPagingItems<GroupedItem<NewReleaseEntity, String>>,
+    releases: LazyPagingItems<GroupedItem<NewReleaseEntity, ArtistGroupKey>>,
     onSelect: (releaseId: String, releaseName: String) -> Unit,
+    onSelectArtist: (ArtistGroupKey) -> Unit,
     onDismiss: (releaseId: String) -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -91,19 +95,20 @@ private fun NewReleasesListContent(
             count = releases.itemCount,
             key = releases.itemKey { item ->
                 when (item) {
-                    is GroupedItem.Header -> "header_${item.key}"
+                    is GroupedItem.Header -> "header_${item.key.id}"
                     is GroupedItem.Item -> "release_${item.value.id}"
                 }
             }
         ) { index ->
             when (val item = releases[index]) {
                 is GroupedItem.Header -> Text(
-                    text = item.key,
+                    text = item.key.name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { onSelectArtist(item.key) }
                         .padding(8.dp)
                 )
                 is GroupedItem.Item -> SwipeableNewRelease(

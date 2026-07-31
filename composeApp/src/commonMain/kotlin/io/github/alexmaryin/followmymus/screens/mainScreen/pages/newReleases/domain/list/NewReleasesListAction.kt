@@ -2,6 +2,7 @@ package io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.do
 
 sealed interface NewReleasesListAction {
     data class SelectRelease(val releaseId: String, val releaseName: String) : NewReleasesListAction
+    data class SelectArtist(val key: ArtistGroupKey) : NewReleasesListAction
     data class Dismiss(val releaseId: String) : NewReleasesListAction
     data object LoadFromRemote : NewReleasesListAction
     data class OnMediaOpened(val releaseId: String) : NewReleasesListAction

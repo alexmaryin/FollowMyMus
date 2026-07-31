@@ -22,6 +22,9 @@ interface MediaDao {
     @Query("SELECT COUNT(*) FROM MediaEntity WHERE releaseId = :releaseId")
     fun getMediaCount(releaseId: String): Flow<Int>
 
+    @Query("SELECT * FROM MediaResourceEntity WHERE mediaId IN (SELECT id FROM MediaEntity WHERE releaseId = :releaseId)")
+    fun getReleaseResources(releaseId: String): Flow<List<MediaResourceEntity>>
+
     @Upsert
     suspend fun insertRawMedia(media: List<MediaEntity>)
 
