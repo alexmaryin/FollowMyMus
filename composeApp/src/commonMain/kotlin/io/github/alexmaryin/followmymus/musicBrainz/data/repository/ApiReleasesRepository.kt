@@ -124,7 +124,10 @@ class ApiReleasesRepository(
                 }
 
                 persistPage(artistId, artistDto.releases, artistDto.resources)
-                fetchPageCovers(artistDto.releases)
+                val skipIds = releaseDao
+                    .getIdsSkippingCoverFetch(artistDto.releases.map { it.id })
+                    .toSet()
+                fetchPageCovers(artistDto.releases.filter { it.id !in skipIds })
                 offset += artistDto.releases.size
                 pageIndex++
 

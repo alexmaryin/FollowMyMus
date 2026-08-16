@@ -173,4 +173,37 @@ class ApiReleasesRepositoryTest {
         assertTrue(search.releasesCalls.size <= 2, "expected at most 2 search calls, got ${search.releasesCalls.size}")
         assertTrue(releaseDao.insertedReleases.size <= 100, "expected at most 100 inserted releases, got ${releaseDao.insertedReleases.size}")
     }
+
+    @Test
+    fun `sync fetches covers for every release when none have covers yet`() = runTest(dispatcher) {
+        val search = FakePagingSearchEngine()
+        val releaseDao = RecordingReleasesDao()
+        val covers = FakeCoversEngine()
+        val repo = newRepo(search = search, covers = covers, releasesDao = releaseDao)
+        runWithErrorDrain(repo) {
+            search.enqueueReleases(successReleases(index = 2, count = 2))
+            repo.syncReleases("artist-1")
+            advanceUntilIdle()
+
+            assertEquals(listOf("rel-0", "rel-1"), covers.calls.sorted())
+            assertEquals(listOf("rel-0", "rel-1"), releaseDao.coverUpdates.map { it.first }.sorted())
+        }
+    }
+
+    @Test
+    fun `sync skips cover fetch for releases that already have a cover`() = runTest(dispatcher) {
+        val search = FakePagingSearchEngine()
+        val releaseDao = RecordingReleasesDao()
+        val covers = FakeCoversEngine()
+        releaseDao.idsWithCovers += "rel-1"
+        val repo = newRepo(search = search, covers = covers, releasesDao = releaseDao)
+        runWithErrorDrain(repo) {
+            search.enqueueReleases(successReleases(index = 3, count = 3))
+            repo.syncReleases("artist-1")
+            advanceUntilIdle()
+
+            assertEquals(listOf("rel-0", "rel-2"), covers.calls.sorted())
+            assertEquals(listOf("rel-0", "rel-2"), releaseDao.coverUpdates.map { it.first }.sorted())
+        }
+    }
 }

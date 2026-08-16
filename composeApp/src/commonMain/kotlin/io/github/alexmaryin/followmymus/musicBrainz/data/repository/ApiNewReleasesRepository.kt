@@ -106,16 +106,14 @@ class ApiNewReleasesRepository(
         favoriteIds: List<String>,
     ) {
         // Empty case: early return with no API call, no DB write.
-        favoriteIds.takeUnless(List<String>::isNotEmpty)?.let {
+        if (favoriteIds.isEmpty()) {
             _workState.value = WorkState.IDLE
             return
         }
 
-        val favoriteIdsSet = favoriteIds.toSet()
-
         val partial = favoriteIds.chunked(BATCH_SIZE).fold(false) { partial, batch ->
             currentCoroutineContext().ensureActive()
-            fetchAndPersistBatch(batch, favoriteIdsSet, dateFloor).forError { error ->
+            fetchAndPersistBatch(batch, dateFloor).forError { error ->
                 _errors.tryEmit(error.type)
                 return@fold true
             }
@@ -129,7 +127,6 @@ class ApiNewReleasesRepository(
 
     private suspend fun fetchAndPersistBatch(
         batch: List<String>,
-        favoriteIdsSet: Set<String>,
         floor: LocalDate,
     ): Result<Unit> {
         val query = buildQuery(floor, batch)
@@ -142,9 +139,12 @@ class ApiNewReleasesRepository(
             pageResult.forSuccess { page ->
                 if (page.releaseGroups.isEmpty()) break@updateLoop
                 newReleasesDao.upsertNewReleases(
-                    page.releaseGroups.toNewReleaseEntities(favoriteIdsSet, nowInstant()),
+                    page.releaseGroups.toNewReleaseEntities(nowInstant()),
                 )
-                fetchPageCovers(page.releaseGroups)
+                val skipIds = newReleasesDao
+                    .getIdsSkippingCoverFetch(page.releaseGroups.map { it.id })
+                    .toSet()
+                fetchPageCovers(page.releaseGroups.filter { it.id !in skipIds })
                 offset += PagingDefaults.API_PAGE
                 if (offset >= page.count) break@updateLoop
             }
@@ -194,19 +194,13 @@ class ApiNewReleasesRepository(
      * all are skipped — they can't be denormalized safely.
      */
     private fun List<ReleaseGroupDto>.toNewReleaseEntities(
-        favoriteIdsSet: Set<String>,
-        now: Instant,
+        now: Instant
     ): List<NewReleaseEntity> = mapNotNull { dto ->
-        val matchedArtist = dto.artistCredit
-            .firstOrNull { it.artist.id in favoriteIdsSet }
-            ?.artist
-            ?: dto.artistCredit.firstOrNull()?.artist
-            ?: return@mapNotNull null
 
         NewReleaseEntity(
             id = dto.id,
-            artistId = matchedArtist.id,
-            artistName = matchedArtist.name,
+            artistId = dto.artistCredit.first().artist.id,
+            artistName = dto.artistCredit.first().artist.name,
             title = dto.title,
             disambiguation = dto.disambiguation,
             firstReleaseDate = dto.firstReleaseDate?.toString(),

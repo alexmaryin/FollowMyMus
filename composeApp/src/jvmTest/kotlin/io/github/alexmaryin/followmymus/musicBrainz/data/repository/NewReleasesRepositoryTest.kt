@@ -273,4 +273,36 @@ class NewReleasesRepositoryTest {
             newReleasesDao.coverUpdates.toList(),
         )
     }
+
+    @Test
+    fun `7_2_l re-sync skips cover fetch for releases that already have a cover`() = runTest {
+        newReleasesDao.upserted += newReleaseEntity("rg-1", coverFrontUrl = "https://covers/rg-1/front.jpg")
+        favoriteDao.setIds(listOf("artist-1"))
+        search.enqueueReleaseGroups(
+            successReleaseGroups(ids = listOf("rg-1", "rg-2")),
+        )
+
+        val repo = newRepo()
+        repo.syncNewReleases()
+        awaitIdle(repo)
+
+        assertEquals(listOf("rg-2"), covers.calls)
+        assertEquals(listOf("rg-2" to "https://covers/rg-2/front.jpg"), newReleasesDao.coverUpdates.toList())
+    }
+
+    @Test
+    fun `7_2_m re-sync skips cover fetch for dismissed releases`() = runTest {
+        newReleasesDao.upserted += newReleaseEntity("rg-1", state = NewReleaseState.DISMISSED)
+        favoriteDao.setIds(listOf("artist-1"))
+        search.enqueueReleaseGroups(
+            successReleaseGroups(ids = listOf("rg-1", "rg-2")),
+        )
+
+        val repo = newRepo()
+        repo.syncNewReleases()
+        awaitIdle(repo)
+
+        assertEquals(listOf("rg-2"), covers.calls)
+        assertEquals(listOf("rg-2" to "https://covers/rg-2/front.jpg"), newReleasesDao.coverUpdates.toList())
+    }
 }

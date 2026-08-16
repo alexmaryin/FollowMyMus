@@ -33,11 +33,17 @@ interface NewReleasesDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertNewReleases(releases: List<NewReleaseEntity>)
 
+    /**
+     * Rewrites the mutable fields of a row, deliberately excluding
+     * `coverFrontUrl` and `state`. `coverFrontUrl` is populated only via
+     * [updateCoverFrontUrl] so a re-sync never wipes an already-fetched
+     * cover, and `state` is user-controlled.
+     */
     @Query(
         "UPDATE new_releases SET artistId = :artistId, artistName = :artistName, title = :title, " +
             "disambiguation = :disambiguation, firstReleaseDate = :firstReleaseDate, " +
             "primaryType = :primaryType, secondaryTypes = :secondaryTypes, " +
-            "coverFrontUrl = :coverFrontUrl, discoveredAt = :discoveredAt " +
+            "discoveredAt = :discoveredAt " +
             "WHERE id = :id",
     )
     suspend fun updateMutableFields(
@@ -49,15 +55,15 @@ interface NewReleasesDao {
         firstReleaseDate: String?,
         primaryType: ReleaseType,
         secondaryTypes: String?,
-        coverFrontUrl: String?,
         discoveredAt: Instant,
     )
 
     /**
-     * State-preserving upsert. The `INSERT OR IGNORE` writes new rows with the
-     * default state (`UNSEEN`); the follow-up `UPDATE` rewrites the mutable
-     * fields on every row, leaving the `state` column untouched. Existing
-     * `SEEN` / `DISMISSED` rows therefore keep their state across re-syncs.
+     * State- and cover-preserving upsert. The `INSERT OR IGNORE` writes new
+     * rows with the default state (`UNSEEN`) and a null cover; the follow-up
+     * `UPDATE` rewrites the mutable fields on every row, leaving `state` and
+     * `coverFrontUrl` untouched. Existing `SEEN` / `DISMISSED` rows and
+     * already-fetched covers therefore survive re-syncs.
      */
     @Transaction
     suspend fun upsertNewReleases(releases: List<NewReleaseEntity>) {
@@ -72,7 +78,6 @@ interface NewReleasesDao {
                 firstReleaseDate = r.firstReleaseDate,
                 primaryType = r.primaryType,
                 secondaryTypes = r.secondaryTypes,
-                coverFrontUrl = r.coverFrontUrl,
                 discoveredAt = r.discoveredAt,
             )
         }
@@ -80,6 +85,17 @@ interface NewReleasesDao {
 
     @Query("UPDATE new_releases SET coverFrontUrl = :coverFrontUrl WHERE id = :id")
     suspend fun updateCoverFrontUrl(id: String, coverFrontUrl: String?)
+
+    /**
+     * Ids of rows for which a cover fetch should be skipped: rows that already
+     * have a cover URL, or that have been dismissed (hidden) by the user.
+     * Used on re-syncs to avoid redundant requests to the Cover Art Archive.
+     */
+    @Query(
+        "SELECT id FROM new_releases WHERE id IN (:ids) " +
+            "AND (state = 'DISMISSED' OR coverFrontUrl IS NOT NULL)",
+    )
+    suspend fun getIdsSkippingCoverFetch(ids: List<String>): List<String>
 
     @Query("UPDATE new_releases SET state = 'SEEN' WHERE id = :releaseId")
     suspend fun markSeen(releaseId: String)

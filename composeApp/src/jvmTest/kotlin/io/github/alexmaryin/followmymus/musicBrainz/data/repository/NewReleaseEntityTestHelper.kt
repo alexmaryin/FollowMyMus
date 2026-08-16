@@ -13,6 +13,7 @@ internal fun newReleaseEntity(
     artistName: String = "Artist 1",
     firstReleaseDate: String? = null,
     state: NewReleaseState = NewReleaseState.UNSEEN,
+    coverFrontUrl: String? = null,
 ): NewReleaseEntity = NewReleaseEntity(
     id = id,
     artistId = artistId,
@@ -22,7 +23,7 @@ internal fun newReleaseEntity(
     firstReleaseDate = firstReleaseDate,
     primaryType = ReleaseType.ALBUM,
     secondaryTypes = null,
-    coverFrontUrl = null,
+    coverFrontUrl = coverFrontUrl,
     state = state,
     discoveredAt = Instant.parse("2026-06-28T14:23:11.482Z"),
 )

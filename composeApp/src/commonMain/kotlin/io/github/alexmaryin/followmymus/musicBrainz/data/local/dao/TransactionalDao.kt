@@ -43,6 +43,6 @@ interface TransactionalDao {
         releasesDao: ReleasesDao
     ) {
         resourceDao.insertResources(resources)
-        releasesDao.insertReleases(releases)
+        releasesDao.upsertReleases(releases)
     }
 }

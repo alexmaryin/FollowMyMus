@@ -148,6 +148,7 @@ class FakeCoversEngine : CoversEngine {
 class RecordingReleasesDao : ReleasesDao {
     val insertedReleases = mutableListOf<ReleaseEntity>()
     val coverUpdates = mutableListOf<Triple<String, String?, String?>>()
+    val idsWithCovers = mutableSetOf<String>()
 
     override fun getArtistReleases(artistId: String) =
         error("not used in paging tests")
@@ -162,9 +163,27 @@ class RecordingReleasesDao : ReleasesDao {
         insertedReleases += releases
     }
 
+    override suspend fun updateReleaseMutableFields(
+        id: String,
+        artistId: String,
+        title: String,
+        disambiguation: String?,
+        firstReleaseDate: String?,
+        primaryType: ReleaseType,
+        secondaryTypes: String?,
+    ) = Unit
+
+    override suspend fun upsertReleases(releases: List<ReleaseEntity>) {
+        insertedReleases += releases
+    }
+
     override suspend fun updateReleaseCovers(id: String, preview: String?, full: String?) {
         coverUpdates += Triple(id, preview, full)
+        if (preview != null || full != null) idsWithCovers += id
     }
+
+    override suspend fun getIdsSkippingCoverFetch(ids: List<String>): List<String> =
+        ids.filter { it in idsWithCovers }
 
     override suspend fun clearReleases(artistId: String) {
         insertedReleases.clear()
@@ -199,7 +218,7 @@ class RecordingTransactionalDao : TransactionalDao {
     ) {
         calls += resources to releases
         resourceDao.insertResources(resources)
-        releasesDao.insertReleases(releases)
+        releasesDao.upsertReleases(releases)
     }
 
     override suspend fun insertArtistWithRelations(
@@ -345,9 +364,14 @@ class FakeNewReleasesDao : NewReleasesDao {
         firstReleaseDate: String?,
         primaryType: ReleaseType,
         secondaryTypes: String?,
-        coverFrontUrl: String?,
         discoveredAt: kotlin.time.Instant,
     ) = Unit
+
+    override suspend fun getIdsSkippingCoverFetch(ids: List<String>): List<String> =
+        upserted
+            .filter { it.id in ids && (it.state == NewReleaseState.DISMISSED || it.coverFrontUrl != null) }
+            .map { it.id }
+            .distinct()
 
     override suspend fun clear() = Unit
 }
