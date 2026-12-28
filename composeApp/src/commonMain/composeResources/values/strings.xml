@@ -128,6 +128,8 @@
     <string name="favorites_import_error_unsupported_version">Failed to import: Unsupported file version (got %1$d, expected 1)</string>
     <string name="favorites_import_error_missing_artists">Failed to import: missing artists field</string>
     <string name="favorites_import_error_empty_artist_entry">Failed to import: empty artist entry at index %1$d</string>
+    <string name="favorites_import_error_file_too_large">Failed to import: file is larger than %1$d MB</string>
+    <string name="favorites_import_error_too_many_artists">Failed to import: file contains more than %1$d artist entries</string>
     <string name="favorites_import_error_network">Failed to import: no network connection, please try again</string>
     <string name="favorites_import_error_unknown">Failed to import: unexpected error</string>
     <!--    Account deletion-->

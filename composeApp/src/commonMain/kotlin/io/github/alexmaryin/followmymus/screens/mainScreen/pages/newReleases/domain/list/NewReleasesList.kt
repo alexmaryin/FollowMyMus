@@ -7,8 +7,9 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.update
 import com.arkivanov.essenty.instancekeeper.InstanceKeeper
 import com.arkivanov.essenty.instancekeeper.retainedInstance
+import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.arkivanov.essenty.lifecycle.coroutines.coroutineScope
-import com.arkivanov.essenty.lifecycle.doOnStart
+import com.arkivanov.essenty.lifecycle.coroutines.repeatOnLifecycle
 import io.github.alexmaryin.followmymus.core.data.saveableMutableValue
 import io.github.alexmaryin.followmymus.core.paging.GroupedItem
 import io.github.alexmaryin.followmymus.core.paging.groupedBy
@@ -18,12 +19,12 @@ import io.github.alexmaryin.followmymus.musicBrainz.data.remote.model.api.getUiD
 import io.github.alexmaryin.followmymus.musicBrainz.domain.NewReleasesRepository
 import io.github.alexmaryin.followmymus.musicBrainz.domain.models.WorkState
 import io.github.alexmaryin.followmymus.preferences.PreferenceSource
-import io.github.alexmaryin.followmymus.preferences.clearNewReleasesFloor
 import io.github.alexmaryin.followmymus.screens.mainScreen.domain.SnackbarMsg
 import io.github.alexmaryin.followmymus.screens.mainScreen.domain.mainScreenPager.Page
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.newReleases.ui.NewReleasesPanelSlots
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -55,25 +56,38 @@ class NewReleasesList(
     val releases: Flow<PagingData<GroupedItem<NewReleaseEntity, ArtistGroupKey>>> = pager.releases
 
     private val scope = context.coroutineScope()
+    private var syncJob: Job? = null
 
     init {
-        lifecycle.doOnStart {
-            scope.launch {
-                repository.workState.collect { working ->
-                    _state.update { it.copy(isLoading = working == WorkState.LOADING) }
-                    if (working == WorkState.PARTIAL_SYNC) {
-                        events.send(SnackbarMsg(key = key, message = getPartialSyncMessage()))
+        scope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    repository.workState.collect { working ->
+                        _state.update { it.copy(isLoading = working == WorkState.LOADING) }
+                        if (working == WorkState.PARTIAL_SYNC) {
+                            events.send(SnackbarMsg(key = key, message = getPartialSyncMessage()))
+                        }
                     }
                 }
-            }
-            scope.launch {
-                repository.errors.collect { error ->
-                    error.getUiDescription()?.let { message ->
-                        events.send(SnackbarMsg(key = key, message = message))
+                launch {
+                    repository.errors.collect { error ->
+                        error.getUiDescription()?.let { message ->
+                            events.send(SnackbarMsg(key = key, message = message))
+                        }
                     }
                 }
             }
         }
+    }
+
+    private fun requestSync() {
+        if (syncJob?.isActive == true) return
+        syncJob = scope.launch { repository.syncNewReleases() }
+    }
+
+    fun onPageDeselected() {
+        syncJob?.cancel()
+        syncJob = null
     }
 
     operator fun invoke(action: NewReleasesListAction) {
@@ -90,7 +104,7 @@ class NewReleasesList(
                 _state.update { it.copy(dismissedIds = it.dismissedIds + action.releaseId) }
             }
 
-            NewReleasesListAction.LoadFromRemote -> scope.launch { repository.syncNewReleases() }
+            NewReleasesListAction.LoadFromRemote -> requestSync()
 
             is NewReleasesListAction.OnMediaOpened -> scope.launch { repository.markSeen(action.releaseId) }
 
@@ -108,8 +122,9 @@ class NewReleasesList(
             }
 
             NewReleasesListAction.RestoreLastMonth -> {
-                scope.launch {
-                    preferenceSource.clearNewReleasesFloor()
+                syncJob?.cancel()
+                syncJob = scope.launch {
+                    repository.clearNewReleasesFloor()
                     repository.syncNewReleases()
                     repository.restoreAllDismissed()
                 }

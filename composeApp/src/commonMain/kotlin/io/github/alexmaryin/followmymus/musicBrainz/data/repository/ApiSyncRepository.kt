@@ -5,8 +5,11 @@ import io.github.alexmaryin.followmymus.core.forError
 import io.github.alexmaryin.followmymus.core.forSuccess
 import io.github.alexmaryin.followmymus.musicBrainz.data.local.dao.SyncDao
 import io.github.alexmaryin.followmymus.musicBrainz.data.mappers.toEntity
+import io.github.alexmaryin.followmymus.musicBrainz.data.remote.model.api.BrainzApiError
 import io.github.alexmaryin.followmymus.musicBrainz.data.remote.model.enums.SyncStatus
 import io.github.alexmaryin.followmymus.musicBrainz.domain.LocalDbRepository
+import io.github.alexmaryin.followmymus.musicBrainz.domain.MAX_REMOTE_SYNC_ARTISTS
+import io.github.alexmaryin.followmymus.musicBrainz.domain.normalizedArtistMbidOrNull
 import io.github.alexmaryin.followmymus.musicBrainz.domain.models.RemoteSyncStatus
 import io.github.alexmaryin.followmymus.musicBrainz.domain.SearchEngine
 import io.github.alexmaryin.followmymus.musicBrainz.domain.SyncRepository
@@ -54,7 +57,18 @@ class ApiSyncRepository(
             // Set of ids to push from local which are not on remote.
             val toPush = localIdsToPush - remoteIds
             // Set of ids from remote which are not present locally - need to be fetched.
-            val toFetch = remoteIds - localIds
+            // Bound and validate untrusted remote ids before any query is built.
+            val rawToFetch = (remoteIds - localIds).toList()
+            val boundedToFetch = if (rawToFetch.size > MAX_REMOTE_SYNC_ARTISTS) {
+                errors += BrainzApiError.MappingError
+                rawToFetch.take(MAX_REMOTE_SYNC_ARTISTS)
+            } else {
+                rawToFetch
+            }
+            val toFetch = boundedToFetch.mapNotNull { it.normalizedArtistMbidOrNull() }
+            if (toFetch.size != boundedToFetch.size) {
+                errors += BrainzApiError.MappingError
+            }
             // Artists present locally but not on remote, excluding those just added locally.
             // These were likely removed from another device.
             val toRemoveLocal = (localIds - remoteIds) - localIdsToPush
@@ -68,7 +82,7 @@ class ApiSyncRepository(
                 pushed.forError { errors += it.type }
             }
 
-            toFetch.chunked(SearchEngine.LIMIT)
+            toFetch.distinct().chunked(SearchEngine.LIMIT)
                 .filter { it.isNotEmpty() }
                 .forEach { ids ->
                     val response = searchEngine.fetchArtistsById(ids)

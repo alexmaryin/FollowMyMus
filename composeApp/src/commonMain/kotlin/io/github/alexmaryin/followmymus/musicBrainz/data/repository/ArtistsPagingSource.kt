@@ -6,6 +6,9 @@ import io.github.alexmaryin.followmymus.core.paging.NetworkPagingCount
 import io.github.alexmaryin.followmymus.musicBrainz.data.mappers.toArtist
 import io.github.alexmaryin.followmymus.musicBrainz.domain.SearchEngine
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.artists.domain.models.Artist
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
 
@@ -38,7 +41,10 @@ class ArtistsPagingSource(
                 prevKey = if (offset == 0) null else offset - limit,
                 nextKey = if (response.artists.isNotEmpty()) offset + response.artists.size else null
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             LoadResult.Error(e)
         }
     }

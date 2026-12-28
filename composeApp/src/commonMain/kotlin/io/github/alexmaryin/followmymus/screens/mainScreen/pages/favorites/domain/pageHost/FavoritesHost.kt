@@ -31,6 +31,7 @@ import io.github.alexmaryin.followmymus.screens.mainScreen.pages.sharedPanels.do
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.sharedPanels.domain.mediaDetailsPanel.getMediaDetails
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.sharedPanels.domain.releasesPanel.ReleasesList
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.sharedPanels.domain.releasesPanel.ReleasesListAction
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
@@ -246,7 +247,8 @@ class FavoritesHost(
                     )
                 )
             }
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
             events.send(
                 SnackbarMsg(
                     key = "favorites.export.error",
@@ -279,12 +281,21 @@ class FavoritesHost(
                     is FavoritesImportExportError.UnsupportedVersion -> getString(Res.string.favorites_import_error_unsupported_version, type.version)
                     is FavoritesImportExportError.MissingArtistsField -> getString(Res.string.favorites_import_error_missing_artists)
                     is FavoritesImportExportError.EmptyArtistEntry -> getString(Res.string.favorites_import_error_empty_artist_entry, type.index)
+                    is FavoritesImportExportError.FileTooLarge -> getString(
+                        Res.string.favorites_import_error_file_too_large,
+                        type.maxBytes / (1024 * 1024)
+                    )
+                    is FavoritesImportExportError.TooManyArtists -> getString(
+                        Res.string.favorites_import_error_too_many_artists,
+                        type.maxArtists
+                    )
                     is FavoritesImportExportError.NetworkError -> getString(Res.string.favorites_import_error_network)
                     else -> getString(Res.string.favorites_import_error_unknown)
                 }
                 events.send(SnackbarMsg(key = "favorites.import.error", message = message))
             }
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
             events.send(
                 SnackbarMsg(
                     key = "favorites.import.error",

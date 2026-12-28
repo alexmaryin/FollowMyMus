@@ -5,12 +5,12 @@ import androidx.paging.map
 import io.github.alexmaryin.followmymus.core.ErrorType
 import io.github.alexmaryin.followmymus.core.forError
 import io.github.alexmaryin.followmymus.core.forSuccess
+import io.github.alexmaryin.followmymus.core.network.toAllowedCoverUrl
 import io.github.alexmaryin.followmymus.core.paging.PagingDefaults
 import io.github.alexmaryin.followmymus.core.paging.RoomPagingCount
 import io.github.alexmaryin.followmymus.musicBrainz.data.local.dao.MediaDao
 import io.github.alexmaryin.followmymus.musicBrainz.data.mappers.*
 import io.github.alexmaryin.followmymus.musicBrainz.data.remote.model.MediaDto
-import io.github.alexmaryin.followmymus.musicBrainz.data.utils.httpsReplace
 import io.github.alexmaryin.followmymus.musicBrainz.domain.CoversEngine
 import io.github.alexmaryin.followmymus.musicBrainz.domain.MediaRepository
 import io.github.alexmaryin.followmymus.musicBrainz.domain.SearchEngine
@@ -70,13 +70,13 @@ class ApiMediaRepository(
     private suspend fun fetchPageCovers(releases: List<MediaDto>) {
         releases
             .asFlow()
-            .flatMapMerge(concurrency = PagingDefaults.API_PAGE) { media ->
+            .flatMapMerge(concurrency = CoversEngine.COVER_FETCH_CONCURRENCY) { media ->
                 flow { emit(coversEngine.getMediaCovers(media.id) to media) }
             }
             .collect { (result, media) ->
                 result.forSuccess { coverDto ->
-                    val previewUrl = coverDto.images.selectCover { selectPreview() }?.httpsReplace()
-                    val largeUrl = coverDto.images.selectCover { url }?.httpsReplace()
+                    val previewUrl = coverDto.images.selectCover { selectPreview() }?.toAllowedCoverUrl()
+                    val largeUrl = coverDto.images.selectCover { url }?.toAllowedCoverUrl()
                     mediaDao.updateMediaCovers(media.id, previewUrl, largeUrl)
                 }
                 result.forError { error ->

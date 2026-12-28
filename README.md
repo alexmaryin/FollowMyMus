@@ -157,8 +157,7 @@ FollowMyMus/
 │   ├── architecture.md            # Detailed architecture documentation
 │   └── issues/                    # Known issues and breaking changes
 ├── supabase/                      # Supabase CLI local config
-├── openspec/                      # OpenSpec spec files
-└── graphify-out/                  # Knowledge graph (development)
+└── openspec/                      # OpenSpec spec files
 ```
 
 ### Modules
@@ -203,11 +202,20 @@ The app queries the [MusicBrainz API](https://musicbrainz.org/ws/2) for:
 - Release groups by Lucene date-range queries (new releases feed)
 - Release media and recordings with track listings
 
-**Rate limiting**: All API calls are throttled to 1 request/second via `RateLimitedApiQueue` (MusicBrainz requirement). The app identifies itself as `FollowMyMus/1.0.0 (java.ul@gmail.com)`.
+**Rate limiting and retries**: All MetaBrainz traffic goes through two shared, independent lanes owned by `ApiThrottles`:
+
+- **MusicBrainz lane** — every `/ws/2` request (search, artist lookup, releases, media, release groups, favorites import/sync) is serialized at 1 request/second. Requests are wrapped inside the API engines so no feature can bypass the throttle.
+- **Cover Art Archive lane** — release/media/New Releases cover metadata fetches and UI cover image downloads share a bounded-concurrency lane (at most 8 requests in flight, no fixed 1-second MusicBrainz spacing). Cover page fetches are bounded by the same concurrency constant, so cover loads stay fast without bursting.
+
+The shared Coil `ImageLoader` is installed at platform startup (Android `FollowMyMusAndroid`, iOS `initKoin`, JVM `main`) from a Koin-injected factory. It uses a dedicated Ktor client that sends the app `User-Agent: FollowMyMus/1.0.0 (java.ul@gmail.com)`, routes every image request through the shared Cover Art Archive lane, and only allows HTTPS URLs on `coverartarchive.org`, `archive.org`, or `*.archive.org`. Cover Art Archive responses that return `http://` URLs on those allowed hosts are upgraded to `https://` before persistence/loading. Redirects are followed manually (at most 3 hops) with the same scheme/host allowlist enforced on every `Location` target; non-allowed cover URLs are neither loaded nor persisted (including cache hits).
+
+**Cancellation**: throttle waits and in-flight requests run in the caller's coroutine, so cancelling a caller (for example leaving the New Releases page) drops pending work and cancels the HTTP request. Error mapping in the API engines, Paging sources, favorites import/export, and DataStore settings calls `ensureActive()` and rethrows `CancellationException` instead of converting cancellation into `Result.Error`, `null`, or an empty list.
+
+**Retry/backoff**: `HttpRequestRetry` is configured explicitly for the MusicBrainz/Cover Art client: 429, 503, and 504 responses are retried at most 3 times (4 attempts total) with a 3/6/9-second schedule unless a positive numeric `Retry-After` of at most 30 seconds is present (oversized/non-numeric values fall back to the schedule). Transient transport exceptions are retried, but cancellation and timeouts (`HttpRequestTimeoutException`, `ConnectTimeoutException`, `SocketTimeoutException`) are not. `HttpRequestRetry` is installed before `HttpTimeout` so the 15-second request timeout applies per attempt and does not cut off the retry backoff. Retries execute inside the throttle lane and stop immediately if the caller is cancelled.
 
 ### Cover Art Archive
 
-Album cover images are fetched from the [Cover Art Archive](https://coverartarchive.org/) (release group and release endpoints).
+Album cover images are fetched from the [Cover Art Archive](https://coverartarchive.org/) (release group and release endpoints). Cover metadata responses and UI image downloads share the same throttled lane and host allowlist described above.
 
 ### Supabase Backend
 

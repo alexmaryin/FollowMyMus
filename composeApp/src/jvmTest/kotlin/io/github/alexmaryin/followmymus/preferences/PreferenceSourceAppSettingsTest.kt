@@ -1,20 +1,20 @@
 package io.github.alexmaryin.followmymus.preferences
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.minus
-import kotlinx.datetime.todayIn
+import kotlinx.datetime.*
 import okio.Path.Companion.toPath
 import java.io.File
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import kotlin.test.*
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -79,5 +79,92 @@ class PreferenceSourceAppSettingsTest {
         val settings = source.getAppSettings().first()
         assertEquals(today, settings.newReleasesLastOpenedDay)
         assertEquals(now, settings.newReleasesLastSyncCompletedAt)
+    }
+
+
+    @Test
+    fun `progress round-trips read set and clear`() = runTest {
+        val progress = NewReleasesSyncProgress(
+            floor = LocalDate(2026, 6, 1),
+            endDay = LocalDate(2026, 6, 28),
+            completedArtistIds = setOf("a", "b"),
+        )
+        source.setNewReleasesSyncProgress(progress)
+        assertEquals(progress, source.getNewReleasesSyncProgress().first())
+
+        source.clearNewReleasesSyncProgress()
+        assertNull(source.getNewReleasesSyncProgress().first())
+    }
+
+    @Test
+    fun `setNewReleasesFloor clears pending progress atomically with floor and timestamp`() = runTest {
+        source.setNewReleasesSyncProgress(
+            NewReleasesSyncProgress(
+                floor = LocalDate(2026, 6, 1),
+                endDay = LocalDate(2026, 6, 28),
+                completedArtistIds = setOf("a"),
+            )
+        )
+        val day = LocalDate(2026, 6, 28)
+        val now = Instant.parse("2026-06-28T14:23:11.482Z")
+        source.setNewReleasesFloor(day, now)
+
+        val settings = source.getAppSettings().first()
+        assertEquals(day, settings.newReleasesLastOpenedDay)
+        assertEquals(now, settings.newReleasesLastSyncCompletedAt)
+        assertNull(source.getNewReleasesSyncProgress().first())
+    }
+
+    @Test
+    fun `clearNewReleasesFloor removes floor timestamp and all progress keys`() = runTest {
+        val day = LocalDate(2026, 6, 28)
+        source.setNewReleasesFloor(day, Instant.parse("2026-06-28T14:23:11.482Z"))
+        source.setNewReleasesSyncProgress(
+            NewReleasesSyncProgress(
+                floor = LocalDate(2026, 6, 1),
+                endDay = day,
+                completedArtistIds = setOf("a"),
+            )
+        )
+        source.clearNewReleasesFloor()
+
+        val settings = source.getAppSettings().first()
+        assertNull(settings.newReleasesLastOpenedDay)
+        assertNull(settings.newReleasesLastSyncCompletedAt)
+        assertNull(source.getNewReleasesSyncProgress().first())
+    }
+
+    @Test
+    fun `cancellation during DataStore progress write propagates`() = runTest {
+        val store = SuspendingDataStore()
+        val source = PreferenceSource(store)
+        val outcome = CompletableDeferred<Throwable>()
+        val job = launch {
+            try {
+                source.setNewReleasesSyncProgress(
+                    NewReleasesSyncProgress(
+                        floor = LocalDate(2026, 6, 1),
+                        endDay = LocalDate(2026, 6, 28),
+                        completedArtistIds = emptySet(),
+                    )
+                )
+                outcome.complete(IllegalStateException("expected cancellation"))
+            } catch (t: Throwable) {
+                outcome.complete(t)
+            }
+        }
+        store.started.await()
+        job.cancel()
+        assertIs<CancellationException>(outcome.await())
+    }
+
+    private class SuspendingDataStore : DataStore<Preferences> {
+        val started = CompletableDeferred<Unit>()
+        override val data: Flow<Preferences> = flowOf(emptyPreferences())
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+            started.complete(Unit)
+            CompletableDeferred<Unit>().await()
+            return transform(emptyPreferences())
+        }
     }
 }

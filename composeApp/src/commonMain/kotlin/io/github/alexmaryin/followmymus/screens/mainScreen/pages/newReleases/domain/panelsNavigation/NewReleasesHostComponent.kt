@@ -18,4 +18,5 @@ interface NewReleasesHostComponent : Page, BackHandlerOwner {
     val panels: Value<ChildPanels<*, NewReleasesList, *, MediaDetails, *, Unit>>
     val state: Value<NewReleasesHostState>
     operator fun invoke(action: NewReleasesHostAction)
+    fun onPageDeselected()
 }

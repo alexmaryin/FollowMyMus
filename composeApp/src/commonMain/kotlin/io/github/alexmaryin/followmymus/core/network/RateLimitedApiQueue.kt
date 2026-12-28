@@ -1,67 +1,62 @@
 package io.github.alexmaryin.followmymus.core.network
 
-import kotlinx.coroutines.*
-import kotlinx.coroutines.channels.Channel
-import org.koin.core.annotation.Single
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 /**
- * Serializes MusicBrainz API calls with a 1-second delay between each.
+ * Serializes API calls with a fixed minimum spacing between consecutive
+ * invocations. MusicBrainz enforces a 1 req/s source-IP limit with a documented
+ * 100%-503 response on overflow, so without spacing a tight sync loop locks the
+ * user out within seconds.
  *
- * MusicBrainz enforces a 1 req/s source-IP limit with a documented 100%-503
- * response on overflow (NOT a 429-with-Retry-After). The Ktor `HttpRequestRetry`
- * plugin absorbs transient 503s but does NOT space requests out — without this
- * queue, a tight sync loop locks the user out within seconds.
+ * The scheduler is a [Mutex]-based gate: [enqueue] runs the caller's [block] in
+ * the caller's coroutine. Cancelling a waiter removes it from the mutex queue
+ * without running its block; cancelling an in-flight caller cancels the block
+ * itself. A mark is recorded only after a block has started (and is updated as
+ * the block completes), so a caller cancelled during the pre-request delay
+ * consumes no rate-limit slot.
  *
- * The queue is a single-consumer coroutine reading from an unlimited
- * [Channel] and applying [intervalMs] between invocations. A failure inside
- * one block is caught and surfaced to the caller via [CompletableDeferred];
- * the queue itself never blocks on a single bad call.
- *
- * @param intervalMs spacing between blocks. Defaults to 1000 ms (1 req/s).
- *        Exposed as a constructor parameter so tests can use a smaller value.
+ * @param intervalMs minimum spacing between the completion of one block and
+ *        the start of the next. Defaults to 1000 ms (1 req/s).
+ * @param now monotonic clock used for spacing. Injectable so tests can bind it
+ *        to a virtual scheduler clock. Defaults to [TimeSource.Monotonic].
  */
-@Single
 class RateLimitedApiQueue(
     private val intervalMs: Long = DEFAULT_INTERVAL_MS,
-) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val queue = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+    private val now: () -> Duration = monotonicNow(TimeSource.Monotonic),
+) : ApiRequestLane {
+    constructor(intervalMs: Long, timeSource: TimeSource) : this(intervalMs, monotonicNow(timeSource))
 
-    init {
-        scope.launch {
-            for (block in queue) {
-                runCatching { block() }
-                delay(intervalMs.milliseconds)
-            }
+    private val mutex = Mutex()
+    private var lastCompletedAt: Duration? = null
+
+    override suspend fun <T> enqueue(block: suspend () -> T): T = mutex.withLock {
+        lastCompletedAt?.let { previous ->
+            val elapsed = now() - previous
+            val remaining = intervalMs.milliseconds - elapsed
+            if (remaining > Duration.ZERO) delay(remaining)
         }
-    }
 
-    /**
-     * Submit [block] to the queue and suspend until it has been run.
-     *
-     * The block runs in the queue's own scope, NOT the caller's. To make a
-     * long-running block cancellable from the caller, check
-     * `currentCoroutineContext().ensureActive()` (or call other suspending
-     * functions) inside [block].
-     *
-     * Throws the same exception the block threw (via [Result.fold] semantics
-     * on [CompletableDeferred.completeWith]).
-     */
-    fun cancel() {
-        scope.cancel()
-    }
-
-    suspend fun <T> enqueue(block: suspend () -> T): T = coroutineScope {
-        val deferred = CompletableDeferred<T>()
-        val wrapped: suspend () -> Unit = {
-            deferred.completeWith(runCatching { block() })
+        try {
+            block()
+        } finally {
+            // Only reached once the block has actually started, so a caller
+            // canceled during the pre-request delay above does not advance
+            // the spacing window.
+            lastCompletedAt = now()
         }
-        queue.send(wrapped)
-        deferred.await()
     }
 
     companion object {
         const val DEFAULT_INTERVAL_MS = 1000L
     }
+}
+
+internal fun monotonicNow(timeSource: TimeSource): () -> Duration {
+    val origin = timeSource.markNow()
+    return { origin.elapsedNow() }
 }

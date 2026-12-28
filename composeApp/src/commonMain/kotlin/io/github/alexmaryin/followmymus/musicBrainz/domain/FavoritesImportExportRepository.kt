@@ -53,17 +53,30 @@ class FavoritesImportExportRepository(
             )
             val bytes = json.encodeToString(exportFile).encodeToByteArray()
             Result.Success(FavoritesExportPayload(bytes, count = sorted.size))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
+            currentCoroutineContext().ensureActive()
             Result.Error(FavoritesImportExportError.DataReadError(cause = e.message))
         }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun importFromBytes(bytes: ByteArray, sourceName: String? = null): Result<ImportSummary> {
+        if (bytes.size > MAX_IMPORT_FILE_BYTES) {
+            return Result.Error(
+                FavoritesImportExportError.FileTooLarge(MAX_IMPORT_FILE_BYTES),
+                message = sourceName?.let { "File $it is too large" }
+            )
+        }
+
         val parsed: FavoritesExportFile = try {
             val text = bytes.decodeToString()
             json.decodeFromString<FavoritesExportFile>(text)
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Throwable) {
+            currentCoroutineContext().ensureActive()
             return Result.Error(
                 FavoritesImportExportError.Malformed,
                 message = sourceName?.let { "Failed to parse $it" }
@@ -89,6 +102,13 @@ class FavoritesImportExportRepository(
             message = sourceName?.let { "Missing artists field in $it" }
         )
 
+        if (artists.size > MAX_IMPORT_ARTISTS) {
+            return Result.Error(
+                FavoritesImportExportError.TooManyArtists(MAX_IMPORT_ARTISTS),
+                message = sourceName?.let { "Too many artists in $it" }
+            )
+        }
+
         artists.forEachIndexed { index, id ->
             if (id.isBlank()) {
                 return Result.Error(
@@ -103,11 +123,18 @@ class FavoritesImportExportRepository(
             return Result.Success(ImportSummary(0, 0, 0))
         }
 
-        val existingFavoriteIds = withContext(Dispatchers.IO) {
-            favoriteDao.getFavoriteArtistsIds().first().toSet()
+        // Validate and normalize untrusted ids before touching the existing
+        // favorite filter or building any MusicBrainz query.
+        val validIds = uniqueIds.mapNotNull { it.normalizedArtistMbidOrNull() }.distinct()
+        if (validIds.isEmpty()) {
+            return Result.Success(ImportSummary(0, uniqueIds.size, 0))
         }
 
-        val newIds = uniqueIds.filter { it !in existingFavoriteIds }
+        val existingFavoriteIds = withContext(Dispatchers.IO) {
+            favoriteDao.getFavoriteArtistsIds().first().map { it.lowercase() }.toSet()
+        }
+
+        val newIds = validIds.filter { it !in existingFavoriteIds }
         val skipped = uniqueIds.size - newIds.size
 
         if (newIds.isEmpty()) {
@@ -121,11 +148,14 @@ class FavoritesImportExportRepository(
         var totalNotFound = 0
 
         coroutineScope {
-            chunks.asFlow().flatMapMerge(concurrency = 50) { chunk ->
+            chunks.asFlow().flatMapMerge(concurrency = IMPORT_CHUNK_CONCURRENCY) { chunk ->
                 flow {
                     val dtos = try {
                         searchEngine.searchArtistsByIdBatch(chunk)
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
+                        currentCoroutineContext().ensureActive()
                         if (firstError == null) firstError = e.message
                         null
                     }
@@ -146,7 +176,10 @@ class FavoritesImportExportRepository(
             try {
                 artistsRepository.addToFavoritesBulk(allFoundDtos)
                 allFoundDtos.size
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 if (firstError == null) firstError = e.message
                 totalNotFound += allFoundDtos.size
                 0

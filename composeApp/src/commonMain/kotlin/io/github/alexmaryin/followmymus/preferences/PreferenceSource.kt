@@ -3,8 +3,11 @@ package io.github.alexmaryin.followmymus.preferences
 import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -35,7 +38,10 @@ class PreferenceSource(private val prefs: Prefs) {
                 prefs.edit {
                     it[stringPreferencesKey("dynamic")] = newMode.name
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 println("FAILED TO SAVE PREFERENCES ON THE DISK!")
                 e.printStackTrace()
             }
@@ -62,7 +68,10 @@ class PreferenceSource(private val prefs: Prefs) {
                 prefs.edit {
                     it[stringPreferencesKey("theme")] = newMode.name
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 println("FAILED TO SAVE PREFERENCES ON THE DISK!")
                 e.printStackTrace()
             }
@@ -75,7 +84,10 @@ class PreferenceSource(private val prefs: Prefs) {
                 prefs.edit {
                     it[stringPreferencesKey("language")] = newLanguage.name
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 println("FAILED TO SAVE PREFERENCES ON THE DISK!")
                 e.printStackTrace()
             }
@@ -86,7 +98,10 @@ class PreferenceSource(private val prefs: Prefs) {
         withContext(Dispatchers.IO) {
             try {
                 prefs.edit { it.clear() }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 println("FAILED TO SAVE PREFERENCES ON THE DISK!")
                 e.printStackTrace()
             }

@@ -7,6 +7,8 @@ import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.domain.
 import io.github.alexmaryin.followmymus.sessionManager.domain.SessionManager
 import io.github.alexmaryin.followmymus.supabase.domain.SupabaseDb
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import org.koin.core.annotation.Single
 
 @Single(binds = [AccountRepository::class])
@@ -31,18 +33,21 @@ class AccountRepository(
         try {
             preferenceSource.wipeAll()
         } catch (t: Throwable) {
+            currentCoroutineContext().ensureActive()
             if (t is CancellationException) throw t
             localError = t
         }
         try {
             localDbRepository.clearLocalData()
         } catch (t: Throwable) {
+            currentCoroutineContext().ensureActive()
             if (t is CancellationException) throw t
             localError = localError ?: t
         }
         try {
             sessionManager.signOut()
         } catch (t: Throwable) {
+            currentCoroutineContext().ensureActive()
             if (t is CancellationException) throw t
             localError = localError ?: t
         }

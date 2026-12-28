@@ -16,6 +16,12 @@ interface NewReleasesRepository {
 
     suspend fun syncNewReleases(): Result<Unit>
 
+    /**
+     * Cancels any in-flight sync, waits for it to stop writing, then clears
+     * the persisted floor/timestamp and any pending sync-progress keys.
+     */
+    suspend fun clearNewReleasesFloor()
+
     suspend fun markSeen(releaseId: String)
 
     suspend fun markDismissed(releaseId: String)
