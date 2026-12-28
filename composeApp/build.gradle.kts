@@ -28,7 +28,14 @@ kotlin {
 
     android {
         namespace = "io.github.alexmaryin.followmymus"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        val (compileSdkMajor, compileSdkMinor) = libs.versions.android.compileSdk.get()
+            .split(".")
+            .map { it.toInt() }
+        compileSdk {
+            version = release(compileSdkMajor) {
+                minorApiLevel = compileSdkMinor
+            }
+        }
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }

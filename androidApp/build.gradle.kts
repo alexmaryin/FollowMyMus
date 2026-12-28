@@ -6,7 +6,14 @@ plugins {
 
 android {
     namespace = "io.github.alexmaryin.followmymus"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    val (compileSdkMajor, compileSdkMinor) = libs.versions.android.compileSdk.get()
+        .split(".")
+        .map { it.toInt() }
+    compileSdk {
+        version = release(compileSdkMajor) {
+            minorApiLevel = compileSdkMinor
+        }
+    }
     defaultConfig {
         applicationId = "io.github.alexmaryin.followmymus"
         targetSdk = libs.versions.android.targetSdk.get().toInt()
