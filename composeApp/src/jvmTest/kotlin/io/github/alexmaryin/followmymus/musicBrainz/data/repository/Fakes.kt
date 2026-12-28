@@ -16,6 +16,8 @@ import io.github.alexmaryin.followmymus.musicBrainz.domain.CoversEngine
 import io.github.alexmaryin.followmymus.musicBrainz.domain.NewReleasesRepository
 import io.github.alexmaryin.followmymus.musicBrainz.domain.SearchEngine
 import io.github.alexmaryin.followmymus.musicBrainz.domain.models.WorkState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,7 +120,11 @@ class GatedPagingSearchEngine(
     }
 }
 
-class FakeCoversEngine : CoversEngine {
+class FakeCoversEngine(
+    private val urlFor: (String) -> String = { id ->
+        "https://coverartarchive.org/release/$id/front.jpg"
+    },
+) : CoversEngine {
     val calls = mutableListOf<String>()
 
     private fun success(mediaId: String) = Result.Success(
@@ -126,7 +132,7 @@ class FakeCoversEngine : CoversEngine {
             images = listOf(
                 CoverImageDto(
                     type = io.github.alexmaryin.followmymus.musicBrainz.data.remote.model.enums.ImageType.FRONT,
-                    url = "http://covers/$mediaId/front.jpg",
+                    url = urlFor(mediaId),
                     thumbnails = emptyList()
                 )
             ),
@@ -389,13 +395,34 @@ class FakeNewReleasesRepository : NewReleasesRepository {
     val unseenCalls = mutableListOf<String>()
     var restoreAllCalls = 0
     var syncCalls = 0
+    var clearFloorCalls = 0
+    var syncGate: CompletableDeferred<Unit>? = null
+    val syncStarted = CompletableDeferred<Unit>()
+    @Volatile var syncCancelled = false
+    @Volatile var activeSyncs = 0
+    @Volatile var maxActiveSyncs = 0
 
     override fun getNewReleases(): Flow<PagingData<NewReleaseEntity>> =
         flowOf(PagingData.empty())
 
     override suspend fun syncNewReleases(): Result<Unit> {
         syncCalls++
-        return Result.Success(Unit)
+        activeSyncs++
+        maxActiveSyncs = maxOf(maxActiveSyncs, activeSyncs)
+        syncStarted.complete(Unit)
+        try {
+            syncGate?.await()
+            return Result.Success(Unit)
+        } catch (e: CancellationException) {
+            syncCancelled = true
+            throw e
+        } finally {
+            activeSyncs--
+        }
+    }
+
+    override suspend fun clearNewReleasesFloor() {
+        clearFloorCalls++
     }
 
     override suspend fun markSeen(releaseId: String) {

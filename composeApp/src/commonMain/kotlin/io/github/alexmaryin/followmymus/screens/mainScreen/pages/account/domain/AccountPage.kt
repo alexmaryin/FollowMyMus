@@ -18,8 +18,8 @@ import io.github.alexmaryin.followmymus.core.data.asFlow
 import io.github.alexmaryin.followmymus.core.data.saveableMutableValue
 import io.github.alexmaryin.followmymus.core.system.FileHandler
 import io.github.alexmaryin.followmymus.musicBrainz.domain.LocalDbRepository
+import io.github.alexmaryin.followmymus.musicBrainz.domain.NewReleasesRepository
 import io.github.alexmaryin.followmymus.preferences.PreferenceSource
-import io.github.alexmaryin.followmymus.preferences.clearNewReleasesFloor
 import io.github.alexmaryin.followmymus.screens.mainScreen.domain.SnackbarMsg
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.domain.models.AccountError
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.domain.nestedNavigation.AccountAction
@@ -30,6 +30,7 @@ import io.github.alexmaryin.followmymus.sessionManager.data.qrcode.DEEP_LINK_URL
 import io.github.alexmaryin.followmymus.sessionManager.data.qrcode.startTransferSession
 import io.github.alexmaryin.followmymus.sessionManager.domain.SessionManager
 import io.github.jan.supabase.realtime.RealtimeChannel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
@@ -101,7 +102,7 @@ class AccountPage(
 
             AccountAction.Logout -> scope.launch {
                 _state.update { it.copy(sessionLogout = true) }
-                preferenceSource.clearNewReleasesFloor()
+                get<NewReleasesRepository>().clearNewReleasesFloor()
                 repository.clearLocalData()
                 sessionManager.signOut()
             }
@@ -169,6 +170,7 @@ class AccountPage(
                 }
             }
         } catch (t: Throwable) {
+            if (t is CancellationException) throw t
             events.send(
                 SnackbarMsg(
                     key = "delete.account.error",

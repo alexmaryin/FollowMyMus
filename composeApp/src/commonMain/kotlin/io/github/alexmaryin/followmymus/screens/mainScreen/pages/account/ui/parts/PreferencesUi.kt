@@ -36,6 +36,7 @@ import io.github.alexmaryin.followmymus.musicBrainz.domain.FavoritesImportExport
 import io.github.alexmaryin.followmymus.screens.mainScreen.domain.SnackbarMsg
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.ui.components.DangerZoneGroup
 import io.github.alexmaryin.followmymus.screens.mainScreen.pages.account.ui.components.DeleteAccountDialog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
@@ -233,7 +234,8 @@ private suspend fun exportFavoritesFromAccount(
                 )
             }
         }
-    } catch (_: Throwable) {
+    } catch (t: Throwable) {
+        if (t is CancellationException) throw t
         component.events.send(
             SnackbarMsg(
                 key = "favorites.export.error",

@@ -122,6 +122,8 @@
     <string name="favorites_import_error_unsupported_version">Не удалось импортировать: неподдерживаемая версия файла (получена %1$d, ожидалась 1)</string>
     <string name="favorites_import_error_missing_artists">Не удалось импортировать: отсутствует поле artists</string>
     <string name="favorites_import_error_empty_artist_entry">Не удалось импортировать: пустая запись исполнителя на позиции %1$d</string>
+    <string name="favorites_import_error_file_too_large">Не удалось импортировать: файл больше %1$d МБ</string>
+    <string name="favorites_import_error_too_many_artists">Не удалось импортировать: в файле больше %1$d записей исполнителей</string>
     <string name="favorites_import_error_network">Не удалось импортировать: нет подключения к сети, попробуйте снова</string>
     <string name="favorites_import_error_unknown">Не удалось импортировать: непредвиденная ошибка</string>
     <!--    Account deletion-->

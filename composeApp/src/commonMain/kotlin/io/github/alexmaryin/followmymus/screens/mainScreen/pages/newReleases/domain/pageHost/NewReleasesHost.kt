@@ -5,8 +5,9 @@ import com.arkivanov.decompose.ExperimentalDecomposeApi
 import com.arkivanov.decompose.router.panels.*
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.update
+import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.arkivanov.essenty.lifecycle.coroutines.coroutineScope
-import com.arkivanov.essenty.lifecycle.doOnStart
+import com.arkivanov.essenty.lifecycle.coroutines.repeatOnLifecycle
 import io.github.alexmaryin.followmymus.core.data.asFlow
 import io.github.alexmaryin.followmymus.core.data.saveableMutableValue
 import io.github.alexmaryin.followmymus.musicBrainz.domain.NewReleasesRepository
@@ -80,11 +81,15 @@ class NewReleasesHost(
             .onEach { message -> events.send(message) }
             .launchIn(scope)
 
-        lifecycle.doOnStart {
-            scope.launch {
+        scope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 _panels.value.main.instance(NewReleasesListAction.LoadFromRemote)
             }
         }
+    }
+
+    override fun onPageDeselected() {
+        _panels.value.main.instance.onPageDeselected()
     }
 
     private fun onBack() {

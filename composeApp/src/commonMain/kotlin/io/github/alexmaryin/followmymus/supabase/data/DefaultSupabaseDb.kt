@@ -13,8 +13,11 @@ import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.exception.PostgrestRestException
 import io.github.jan.supabase.postgrest.from
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
@@ -66,22 +69,32 @@ class DefaultSupabaseDb(
     private suspend fun <T> safeCall(call: suspend () -> T) = try {
         val result = withContext(Dispatchers.IO) { call() }
         Result.Success(result)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: RestException) {
+        currentCoroutineContext().ensureActive()
         if (e.statusCode == 401) Result.Error(AccountError.SessionExpired)
         else Result.Error(AccountError.RemoteError(cause = e.message ?: "Server error"))
     } catch (e: PostgrestRestException) {
+        currentCoroutineContext().ensureActive()
         Result.Error(SupabaseError.SupabaseResponseError(e.message, e.hint))
     } catch (_: HttpRequestTimeoutException) {
+        currentCoroutineContext().ensureActive()
         Result.Error(SupabaseError.SupabaseTimeout)
     } catch (e: HttpRequestException) {
+        currentCoroutineContext().ensureActive()
         Result.Error(SupabaseError.SupabaseNetworkError(e.message))
     } catch (_: SerializationException) {
+        currentCoroutineContext().ensureActive()
         Result.Error(SupabaseError.InvalidJsonResponse)
     } catch (_: IllegalArgumentException) {
+        currentCoroutineContext().ensureActive()
         Result.Error(SupabaseError.MappingError)
     } catch (e: IOException) {
+        currentCoroutineContext().ensureActive()
         Result.Error(AccountError.RemoteError(cause = e.message ?: "Network error"))
     } catch (_: HttpRequestTimeoutException) {
+        currentCoroutineContext().ensureActive()
         Result.Error(AccountError.RemoteError(cause = "Request timed out"))
     }
 }

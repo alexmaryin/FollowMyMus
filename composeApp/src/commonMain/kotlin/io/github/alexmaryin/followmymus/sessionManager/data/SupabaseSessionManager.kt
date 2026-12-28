@@ -18,14 +18,11 @@ import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.exceptions.RestException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import org.jetbrains.compose.resources.getString
 import org.koin.core.annotation.Single
-import kotlin.time.ExperimentalTime
 
 @OptIn(SupabaseExperimental::class)
 @Single
@@ -60,7 +57,6 @@ class SupabaseSessionManager(
         else Result.Error(SessionError.SessionExpired)
     }
 
-    @OptIn(ExperimentalTime::class)
     override suspend fun transferSession(sessionPayload: SessionPayload): Result<UserInfo> = safeCall {
         auth.importSession(
             session = UserSession(
@@ -78,11 +74,16 @@ class SupabaseSessionManager(
     private suspend fun <T> safeCall(call: suspend () -> T): Result<T> = try {
         val result = withContext(Dispatchers.IO) { call() }
         Result.Success(result)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: AuthRestException) {
+        currentCoroutineContext().ensureActive()
         Result.Error(SessionError.AuthError(e.errorCode ?: AuthErrorCode.UnexpectedFailure), e.errorDescription)
     } catch (e: RestException) {
+        currentCoroutineContext().ensureActive()
         Result.Error(SessionError.RestError(e.statusCode), e.error)
     } catch (e: IOException) {
+        currentCoroutineContext().ensureActive()
         Result.Error(SessionError.NetworkError, e.message ?: getString(Res.string.network_error))
     }
 }

@@ -1,8 +1,13 @@
 package io.github.alexmaryin.followmymus.musicBrainz.data.repository
 
-import io.github.alexmaryin.followmymus.core.network.RateLimitedApiQueue
+import io.github.alexmaryin.followmymus.core.Result
 import io.github.alexmaryin.followmymus.core.paging.PagingDefaults
+import io.github.alexmaryin.followmymus.musicBrainz.data.remote.model.CoverImageDto
+import io.github.alexmaryin.followmymus.musicBrainz.data.remote.model.api.CoverArtResponse
+import io.github.alexmaryin.followmymus.musicBrainz.data.remote.model.enums.ImageType
+import io.github.alexmaryin.followmymus.musicBrainz.domain.CoversEngine
 import io.github.alexmaryin.followmymus.musicBrainz.domain.models.WorkState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -11,6 +16,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.*
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Pagination tests for [ApiReleasesRepository.syncReleases].
@@ -23,7 +29,6 @@ class ApiReleasesRepositoryTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val originalMaxPages = PagingDefaults.MAX_RELEASE_PAGES
-    private val testQueue = RateLimitedApiQueue(intervalMs = 1L)
 
     @BeforeTest
     fun setUp() {
@@ -37,13 +42,12 @@ class ApiReleasesRepositoryTest {
 
     private fun newRepo(
         search: FakePagingSearchEngine = FakePagingSearchEngine(),
-        covers: FakeCoversEngine = FakeCoversEngine(),
+        covers: CoversEngine = FakeCoversEngine(),
         releasesDao: RecordingReleasesDao = RecordingReleasesDao(),
         resourceDao: RecordingResourceDao = RecordingResourceDao(),
         transactionalDao: RecordingTransactionalDao = RecordingTransactionalDao(),
-        queue: RateLimitedApiQueue = testQueue,
     ): ApiReleasesRepository =
-        ApiReleasesRepository(search, covers, releasesDao, resourceDao, transactionalDao, queue)
+        ApiReleasesRepository(search, covers, releasesDao, resourceDao, transactionalDao)
 
     /**
      * Runs [body] with a background job draining repo.Errors so that
@@ -147,7 +151,7 @@ class ApiReleasesRepositoryTest {
         // bypass newRepo because the gated engine isn't a FakePagingSearchEngine
         val repoGated = ApiReleasesRepository(
             gated, FakeCoversEngine(), releaseDao,
-            RecordingResourceDao(), RecordingTransactionalDao(), testQueue,
+            RecordingResourceDao(), RecordingTransactionalDao(),
         )
 
         backgroundScope.launch { repoGated.errors.collect { /* drain */ } }
@@ -205,5 +209,122 @@ class ApiReleasesRepositoryTest {
             assertEquals(listOf("rel-0", "rel-2"), covers.calls.sorted())
             assertEquals(listOf("rel-0", "rel-2"), releaseDao.coverUpdates.map { it.first }.sorted())
         }
+    }
+
+
+    @Test
+    fun `cover fetch concurrency is bounded to COVER_FETCH_CONCURRENCY coroutines`() = runTest(dispatcher) {
+        val search = FakePagingSearchEngine()
+        val releaseDao = RecordingReleasesDao()
+        val covers = ConcurrencyTrackingCoversEngine()
+        val repo = newRepo(search = search, covers = covers, releasesDao = releaseDao)
+        runWithErrorDrain(repo) {
+            search.enqueueReleases(successReleases(index = 10, count = 10))
+            repo.syncReleases("artist-1")
+            advanceUntilIdle()
+
+            assertEquals(CoversEngine.COVER_FETCH_CONCURRENCY, covers.maxActive)
+            assertEquals((0 until 10).map { "rel-$it" }.sorted(), covers.completed.sorted())
+            assertEquals(10, releaseDao.coverUpdates.size)
+        }
+    }
+
+    @Test
+    fun `non-CAA and non-HTTPS cover URLs are not persisted`() = runTest(dispatcher) {
+        val rejectedUrls = listOf(
+            "https://evilarchive.org/release/rel-0/front.jpg",
+            "https://coverartarchive.org.evil.com/release/rel-0/front.jpg",
+            "https://archive.org.evil.com/release/rel-0/front.jpg",
+        )
+        rejectedUrls.forEach { url ->
+            val search = FakePagingSearchEngine()
+            val releaseDao = RecordingReleasesDao()
+            val covers = FakeCoversEngine(urlFor = { url })
+            val repo = newRepo(search = search, covers = covers, releasesDao = releaseDao)
+            runWithErrorDrain(repo) {
+                search.enqueueReleases(successReleases(index = 1, count = 1))
+                repo.syncReleases("artist-1")
+                advanceUntilIdle()
+            }
+            assertEquals<List<Triple<String, String?, String?>>>(listOf(Triple("rel-0", null, null)), releaseDao.coverUpdates, "url=$url")
+        }
+    }
+
+    @Test
+    fun `http coverartarchive cover URLs are upgraded to https and persisted`() = runTest(dispatcher) {
+        val search = FakePagingSearchEngine()
+        val releaseDao = RecordingReleasesDao()
+        val covers = FakeCoversEngine(urlFor = { "http://coverartarchive.org/release/rel-0/front.jpg" })
+        val repo = newRepo(search = search, covers = covers, releasesDao = releaseDao)
+        runWithErrorDrain(repo) {
+            search.enqueueReleases(successReleases(index = 1, count = 1))
+            repo.syncReleases("artist-1")
+            advanceUntilIdle()
+        }
+        assertEquals<List<Triple<String, String?, String?>>>(
+            listOf(
+                Triple(
+                    "rel-0",
+                    "https://coverartarchive.org/release/rel-0/front.jpg",
+                    "https://coverartarchive.org/release/rel-0/front.jpg",
+                )
+            ),
+            releaseDao.coverUpdates,
+        )
+    }
+
+    @Test
+    fun `allowed archive-org cover URLs are persisted`() = runTest(dispatcher) {
+        val search = FakePagingSearchEngine()
+        val releaseDao = RecordingReleasesDao()
+        val covers = FakeCoversEngine(urlFor = { "https://ia801234.us.archive.org/1/items/x/front.jpg" })
+        val repo = newRepo(search = search, covers = covers, releasesDao = releaseDao)
+        runWithErrorDrain(repo) {
+            search.enqueueReleases(successReleases(index = 1, count = 1))
+            repo.syncReleases("artist-1")
+            advanceUntilIdle()
+        }
+        assertEquals<List<Triple<String, String?, String?>>>(
+            listOf(
+                Triple(
+                    "rel-0",
+                    "https://ia801234.us.archive.org/1/items/x/front.jpg",
+                    "https://ia801234.us.archive.org/1/items/x/front.jpg",
+                )
+            ),
+            releaseDao.coverUpdates,
+        )
+    }
+
+    private class ConcurrencyTrackingCoversEngine : CoversEngine {
+        var active = 0
+        var maxActive = 0
+        val completed = mutableListOf<String>()
+
+        override suspend fun getReleaseCovers(releaseId: String): Result<CoverArtResponse> {
+            active++
+            maxActive = maxOf(maxActive, active)
+            return try {
+                delay(10.milliseconds)
+                completed += releaseId
+                Result.Success(
+                    CoverArtResponse(
+                        images = listOf(
+                            CoverImageDto(
+                                type = ImageType.FRONT,
+                                url = "https://coverartarchive.org/release/$releaseId/front.jpg",
+                                thumbnails = emptyList(),
+                            )
+                        ),
+                        release = releaseId,
+                    )
+                )
+            } finally {
+                active--
+            }
+        }
+
+        override suspend fun getMediaCovers(mediaId: String): Result<CoverArtResponse> =
+            getReleaseCovers(mediaId)
     }
 }

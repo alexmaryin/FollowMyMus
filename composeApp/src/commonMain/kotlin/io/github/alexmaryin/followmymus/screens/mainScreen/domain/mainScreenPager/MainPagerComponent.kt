@@ -83,6 +83,11 @@ class MainPagerComponent(
         when (action) {
             is MainScreenAction.SelectPage -> {
                 if (action.index != state.value.activePageIndex) {
+                    val previousIndex = state.value.activePageIndex
+                    if (previousIndex == MainPages.RELEASES.index) {
+                        (pages.value.items.getOrNull(previousIndex)?.instance as? NewReleasesHostComponent)
+                            ?.onPageDeselected()
+                    }
                     _state.update { it.copy(activePageIndex = action.index) }
                     navigation.select(action.index)
                 }
